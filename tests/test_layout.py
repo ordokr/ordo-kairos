@@ -69,5 +69,25 @@ class TestLayout(unittest.TestCase):
         self.assertEqual(edges - allowed, set(), "a runner imports across gate families")
 
 
+class TestTheIndexKeepsUp(unittest.TestCase):
+    """``docs/README.md`` is a hand-written table, and hand-written tables drift."""
+
+    INDEX = (ROOT / "docs" / "README.md").read_text(encoding="utf-8")
+
+    def test_every_runner_is_in_the_index(self):
+        missing = [p.stem for p in RUNNERS if f"`{p.stem}" not in self.INDEX]
+        self.assertEqual(missing, [], "runners with no row in docs/README.md")
+
+    def test_every_results_document_is_linked_from_the_index(self):
+        results = sorted((ROOT / "docs").glob("*RESULTS*.md"))
+        self.assertGreater(len(results), 0)
+        missing = [p.name for p in results if f"]({p.name})" not in self.INDEX]
+        self.assertEqual(missing, [], "results documents not linked from docs/README.md")
+
+    def test_the_index_does_not_restate_figures(self):
+        """Its own promise: figures live in the documents it links, so it cannot contradict them."""
+        self.assertNotRegex(self.INDEX, r"\d+(\.\d+)?%|\$\d", "a figure was copied into the index")
+
+
 if __name__ == "__main__":
     unittest.main()

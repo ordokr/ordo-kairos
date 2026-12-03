@@ -1,4 +1,4 @@
-"""Polymarket adapter: resolved markets -> a Gate-1 evaluation dataset.
+"""Polymarket adapter: the open-market universe, and resolved markets -> a Gate-1 dataset.
 
 Gate 1 asks whether ``q_ref`` earns its existence — whether *transforming* the observed market price
 predicts outcomes better than the raw price. That question needs no forecaster and no model, only
@@ -16,6 +16,9 @@ time is taken from the last observed price rather than ``endDate``, because mark
 and ``endDate`` is frequently years wrong.
 
 Network functions are thin and cached; all admission logic is pure and tested offline.
+
+``open_universe`` is the other half of the module: the two-ended sweep of *open* markets that
+every scanner and maker-class runner shares.
 """
 
 from __future__ import annotations

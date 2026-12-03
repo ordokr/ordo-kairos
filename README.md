@@ -202,11 +202,13 @@ python -m runners.gates      # subsidy persistence
 python -m runners.gatek      # Kalshi
 python -m runners.gatesm     # Smarkets
 python -m runners.gaten      # new listings
-python -m unittest discover -s tests   # 686 tests
+python -m unittest discover -s tests   # 703 tests
 ```
 
 Gates hit live public APIs and are unauthenticated. Figures move between runs as the universe
-drifts; the results documents record what was measured on the day.
+drifts; the results documents record what was measured on the day. Two tests read the
+`provenance/pre-squash` tag; a shallow or single-branch clone has to fetch it first with
+`git fetch origin tag provenance/pre-squash`.
 
 ## Layout
 
@@ -216,9 +218,10 @@ drifts; the results documents record what was measured on the day.
 | `docs/CORRECTIONS.md` | 41 passes of recorded defects |
 | `docs/AXIOMS.md` | the rules the gates are judged against |
 | `docs/*-RESULTS.md` | one per gate, 22 of them |
-| `kairos/` | the estimators and the null worlds |
+| `docs/README.md` | index: which registration, runner and results document belong to each gate |
+| `kairos/` | the estimators, the null worlds and the venue clients; `kairos/net.py` is the only code that opens a URL |
 | `runners/` | one runner per gate, scan or probe; run as `python -m runners.<name>` |
-| `tests/` | 686 tests, including the corrections meta-guard |
+| `tests/` | 703 tests, including the corrections meta-guard |
 
 ## Licence
 
