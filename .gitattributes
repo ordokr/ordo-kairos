@@ -1,0 +1,4 @@
+# Normalise line endings in the index. The tree was committed with a mix of CRLF and LF, so a
+# byte-identical regeneration (e.g. adjudicate.py rewriting docs/ALIGNMENT.json) showed every line
+# changed. Checkouts still get the platform's native endings.
+* text=auto
