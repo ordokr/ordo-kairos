@@ -41,8 +41,8 @@ import time
 import urllib.error
 from dataclasses import dataclass
 
+from . import net
 from .book import Book, Level
-from .polymarket import _get_retry
 
 __all__ = [
     "KALSHI",
@@ -107,7 +107,7 @@ def fetch_events(pages: int = 20, *, status: str = "open", limit: int = 200,
         url = (f"{KALSHI}/events?with_nested_markets=true&limit={limit}&status={status}"
                + (f"&cursor={cursor}" if cursor else ""))
         try:
-            page = _get_retry(url, timeout=30)
+            page = net.get_json_retry(url, timeout=30)
         except urllib.error.HTTPError as e:
             print(f"      kalshi events: HTTP {e.code} - partial universe", flush=True)
             break
@@ -171,7 +171,7 @@ def fetch_books(ticker: str) -> tuple[Book | None, Book | None, str]:
     with "the network dropped" (AXIOMS G5).
     """
     try:
-        raw = _get_retry(f"{KALSHI}/markets/{ticker}/orderbook", timeout=20)
+        raw = net.get_json_retry(f"{KALSHI}/markets/{ticker}/orderbook", timeout=20)
     except urllib.error.HTTPError as e:
         return None, None, f"http_{e.code}"
     except (urllib.error.URLError, TimeoutError, OSError):

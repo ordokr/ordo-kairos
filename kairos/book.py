@@ -31,7 +31,8 @@ import urllib.error
 from dataclasses import dataclass
 from typing import Sequence
 
-from .polymarket import _get_retry, cache_dir
+from . import net
+from .polymarket import cache_dir
 
 __all__ = ["Level", "Book", "Fill", "parse_book", "fetch_book", "fetch_book_result",
            "cost_to_buy", "proceeds_from_sell", "queue_fills"]
@@ -141,7 +142,7 @@ def fetch_book_result(token_id: str, *, use_cache: bool = False) -> tuple[Book |
         except json.JSONDecodeError:
             pass
     try:
-        raw = _get_retry(f"{CLOB_BOOK}?token_id={token_id}", timeout=20)
+        raw = net.get_json_retry(f"{CLOB_BOOK}?token_id={token_id}", timeout=20)
     except urllib.error.HTTPError as e:
         return None, f"http_{e.code}"
     except (urllib.error.URLError, TimeoutError, OSError):

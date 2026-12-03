@@ -34,10 +34,10 @@ import statistics
 import sys
 import time
 import urllib.error
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
+from kairos import net
 from kairos.baseline import SettlementTerms
 
 GAMMA = "https://gamma-api.polymarket.com/markets"
@@ -51,9 +51,7 @@ REQUIRED_EVENTS = 300
 
 
 def fetch(url: str, timeout: int = 40):
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout) as fh:
-        return json.loads(fh.read().decode("utf-8"))
+    return net.get_json(url, timeout=timeout, headers=HEADERS)
 
 
 def pull_closed(pages: int) -> list[dict]:

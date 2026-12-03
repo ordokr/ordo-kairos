@@ -29,8 +29,8 @@ import collections
 import json
 import time
 import urllib.error
-import urllib.request
 
+from kairos import net
 from kairos.identity import extract_prose_instant
 
 HEADERS = {"User-Agent": "ordo-kairos venue survey", "Accept": "application/json"}
@@ -51,9 +51,7 @@ POLITICS_ROOT = "742967"
 
 
 def get(url: str, timeout: int = 25):
-    request = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=timeout) as fh:
-        return json.loads(fh.read())
+    return net.get_json(url, timeout=timeout, headers=HEADERS)
 
 
 def reachability() -> dict[str, str]:

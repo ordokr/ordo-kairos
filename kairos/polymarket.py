@@ -26,10 +26,11 @@ import sys
 import tempfile
 import time
 import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable, Sequence
+
+from . import net
 
 __all__ = [
     "Observation",
@@ -44,9 +45,6 @@ __all__ = [
 
 GAMMA = "https://gamma-api.polymarket.com/markets"
 CLOB_HISTORY = "https://clob.polymarket.com/prices-history"
-#: The CLOB host 403s the default urllib agent. Found by probing, and a single unheaded probe once
-#: nearly recorded "price history unavailable" as a hard blocker.
-HEADERS = {"User-Agent": "Mozilla/5.0 (ordo-kairos gate1 adapter)"}
 PAGE = 100
 
 #: Daily. Chosen because it returned usable paths where hourly returned single points.
@@ -266,42 +264,6 @@ def cache_dir() -> Path:
     return base
 
 
-def _get(url: str, timeout: int = 40):
-    req = urllib.request.Request(url, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout) as fh:
-        return json.loads(fh.read().decode("utf-8"))
-
-
-#: Transient upstream failures that deserve a retry. **422 is excluded on purpose**: it is Gamma's
-#: honest answer that an offset is past the end, and retrying it would turn a legitimate stop
-#: condition into a stall.
-_RETRY_CODES = frozenset({429, 500, 502, 503, 504})
-
-
-def _get_retry(url: str, *, attempts: int = 4, timeout: int = 40, base_pause: float = 1.5):
-    """``_get`` with exponential backoff on transient upstream errors.
-
-    A single HTTP 500 killed a 909-event sweep partway through its fourth window. Retrying is the
-    fix; **swallowing** is not. A window that cannot be fetched completely is a window with markets
-    silently missing from it, which biases an event count in a way nothing downstream could detect,
-    so exhausting the retries re-raises rather than returning a short page.
-    """
-    last: Exception | None = None
-    for i in range(attempts):
-        try:
-            return _get(url, timeout=timeout)
-        except urllib.error.HTTPError as e:
-            if e.code not in _RETRY_CODES:
-                raise
-            last = e
-        except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
-            last = e
-        if i < attempts - 1:
-            time.sleep(base_pause * (2**i))
-    assert last is not None
-    raise last
-
-
 def fetch_resolved_markets(pages: int, *, pause: float = 0.15) -> list[dict]:
     """Most-recently-resolved markets, newest first. Cached per page."""
     cache = cache_dir() / "markets"
@@ -313,7 +275,7 @@ def fetch_resolved_markets(pages: int, *, pause: float = 0.15) -> list[dict]:
             batch = json.loads(path.read_text(encoding="utf-8"))
         else:
             try:
-                batch = _get(
+                batch = net.get_json(
                     f"{GAMMA}?closed=true&limit={PAGE}&offset={i * PAGE}"
                     f"&order=endDate&ascending=false"
                 )
@@ -392,7 +354,7 @@ def fetch_window(
                 batch = None
         if batch is None:
             try:
-                batch = _get_retry(
+                batch = net.get_json_retry(
                     f"{GAMMA}?closed=true&limit={PAGE}&offset={offset}"
                     f"&order=endDate&ascending=false"
                     f"&end_date_min={lo}T00:00:00Z&end_date_max={hi}T00:00:00Z"
@@ -444,7 +406,7 @@ def fetch_history(token_id: str, *, pause: float = 0.1) -> list[dict]:
         except json.JSONDecodeError:
             pass
     try:
-        data = _get_retry(
+        data = net.get_json_retry(
             f"{CLOB_HISTORY}?market={token_id}&interval=max&fidelity={FIDELITY}", timeout=25
         )
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError,

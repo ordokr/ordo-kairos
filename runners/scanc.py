@@ -31,6 +31,7 @@ import urllib.error
 from dataclasses import replace
 from pathlib import Path
 
+from kairos import net
 from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.crossvenue import (
@@ -44,7 +45,6 @@ from kairos.crossvenue import (
 from kairos.identity import compare_identities
 from kairos.kalshi import KALSHI_FEES, fetch_books, fetch_events
 from kairos.legset import break_even_failure_rate, residual_failure_bound
-from kairos.polymarket import _get_retry
 
 GAMMA = "https://gamma-api.polymarket.com/markets"
 PAGE = 100
@@ -78,7 +78,7 @@ def polymarket_universe(pages: int) -> list[dict]:
     for ascending in ("false", "true"):
         for i in range(pages):
             try:
-                batch = _get_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
+                batch = net.get_json_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
                                    f"&order=volumeNum&ascending={ascending}")
             except urllib.error.HTTPError as e:
                 if e.code != 422:  # 422 is the offset ceiling: the expected stop, not a fault

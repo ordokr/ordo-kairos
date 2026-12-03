@@ -63,7 +63,7 @@ class TestPass9SwallowedErrorsBecomeFacts(unittest.TestCase):
     """
 
     def test_a_failed_window_reports_the_failure_rather_than_looking_empty(self):
-        with mock.patch.object(pm, "_get_retry",
+        with mock.patch.object(pm.net, "get_json_retry",
                                side_effect=urllib.error.HTTPError("u", 500, "e", None, None)), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: Path(self.tmp)):
@@ -72,7 +72,7 @@ class TestPass9SwallowedErrorsBecomeFacts(unittest.TestCase):
         self.assertTrue(failed, "a 500 must be reported as a failed offset, not as an empty window")
 
     def test_a_genuinely_empty_window_reports_no_failures(self):
-        with mock.patch.object(pm, "_get_retry", return_value=[]), \
+        with mock.patch.object(pm.net, "get_json_retry", return_value=[]), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: Path(self.tmp)):
             markets, failed = pm.fetch_window("2025-01-01", "2025-04-01")
@@ -109,7 +109,7 @@ class TestPass10FailedFetchesAreNeverCached(unittest.TestCase):
         return list((self.tmp / "history").glob("*.json"))
 
     def test_a_failed_fetch_writes_nothing(self):
-        with mock.patch.object(pm, "_get_retry",
+        with mock.patch.object(pm.net, "get_json_retry",
                                side_effect=urllib.error.URLError("down")), \
              mock.patch.object(pm, "cache_dir", lambda: self.tmp):
             self.assertEqual(pm.fetch_history("tok"), [])
@@ -117,7 +117,7 @@ class TestPass10FailedFetchesAreNeverCached(unittest.TestCase):
                              "a failure must not be cached - the next run has to retry")
 
     def test_a_successful_empty_fetch_is_cached_because_it_is_a_measurement(self):
-        with mock.patch.object(pm, "_get_retry", return_value={"history": []}), \
+        with mock.patch.object(pm.net, "get_json_retry", return_value={"history": []}), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: self.tmp):
             self.assertEqual(pm.fetch_history("tok"), [])
@@ -128,13 +128,13 @@ class TestPass10FailedFetchesAreNeverCached(unittest.TestCase):
     def test_a_retry_that_recovers_is_cached_normally(self):
         calls = {"n": 0}
 
-        def flaky(url, timeout=40):
+        def flaky(url, **_):
             calls["n"] += 1
             if calls["n"] < 2:
                 raise urllib.error.HTTPError(url, 500, "e", None, None)
             return {"history": [{"t": 1, "p": 0.5}]}
 
-        with mock.patch.object(pm, "_get", flaky), \
+        with mock.patch.object(pm.net, "get_json", flaky), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: self.tmp):
             self.assertEqual(len(pm.fetch_history("tok")), 1)
@@ -189,7 +189,9 @@ class TestPass5CensusApparatusBugs(unittest.TestCase):
 
     def test_requests_carry_a_browser_user_agent(self):
         """The 403: the CLOB host rejects urllib's default agent and accepts a browser one."""
-        ua = pm.HEADERS.get("User-Agent", "")
+        from kairos import net
+
+        ua = net.HEADERS.get("User-Agent", "")
         self.assertTrue(ua and "python" not in ua.lower(),
                         f"default urllib agent gets 403 from this host; got {ua!r}")
 

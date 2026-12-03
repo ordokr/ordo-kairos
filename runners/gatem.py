@@ -35,8 +35,8 @@ import urllib.error
 from datetime import datetime, timezone
 from statistics import median
 
+from kairos import net
 from kairos.costs import CONSERVATIVE
-from kairos.polymarket import _get_retry
 
 GAMMA = "https://gamma-api.polymarket.com/markets"
 PAGE = 100
@@ -70,7 +70,7 @@ def open_universe(pages: int) -> list[dict]:
     for ascending in ("false", "true"):
         for i in range(pages):
             try:
-                batch = _get_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
+                batch = net.get_json_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
                                    f"&order=volumeNum&ascending={ascending}")
             except urllib.error.HTTPError as e:
                 if e.code == 422:

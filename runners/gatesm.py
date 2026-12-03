@@ -25,8 +25,8 @@ import argparse
 import collections
 import json
 import urllib.error
-import urllib.request
 
+from kairos import net
 from kairos.costs import CONSERVATIVE
 from kairos.inference import weighted_share_ci
 
@@ -47,9 +47,7 @@ ODDS_LADDER = ((2.0, 0.01), (3.0, 0.02), (4.0, 0.05), (6.0, 0.10),
 
 def get(path: str) -> dict:
     try:
-        req = urllib.request.Request(f"{BASE}{path}", headers=HEADERS)
-        with urllib.request.urlopen(req, timeout=30) as fh:
-            return json.loads(fh.read())
+        return net.get_json(f"{BASE}{path}", timeout=30, headers=HEADERS)
     except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, OSError) as exc:
         # AXIOMS G5: a fetch failure is an error, never a measurement of zero.
         return {"_error": f"{type(exc).__name__}: {exc}"}

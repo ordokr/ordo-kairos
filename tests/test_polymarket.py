@@ -10,15 +10,12 @@ from __future__ import annotations
 
 import json
 import unittest
-import urllib.error
-from unittest import mock
 
 from kairos import polymarket as pm
 from pathlib import Path
 
 from kairos.polymarket import (
     MAX_OFFSET,
-    _get_retry,
     Observation,
     admit,
     cache_dir,
@@ -194,69 +191,6 @@ class TestWindowedRetrieval(unittest.TestCase):
         """2100 is where the API refuses; the last usable page starts at 2000."""
         self.assertEqual(MAX_OFFSET, 2000)
         self.assertLess(MAX_OFFSET, 2100)
-
-
-class TestTransientFailureHandling(unittest.TestCase):
-    """A single HTTP 500 killed a 909-event sweep partway through its fourth window.
-
-    Retrying is the fix; swallowing is not. A window fetched short is a window with markets silently
-    missing, which biases an event count in a way nothing downstream can see.
-    """
-
-    @staticmethod
-    def _err(code):
-        return urllib.error.HTTPError("http://x", code, "err", None, None)
-
-    def test_a_transient_server_error_is_retried_and_recovers(self):
-        calls = {"n": 0}
-
-        def flaky(url, timeout=40):
-            calls["n"] += 1
-            if calls["n"] < 3:
-                raise self._err(500)
-            return [{"id": "ok"}]
-
-        with mock.patch.object(pm, "_get", flaky), mock.patch.object(pm.time, "sleep", lambda s: None):
-            self.assertEqual(_get_retry("u"), [{"id": "ok"}])
-        self.assertEqual(calls["n"], 3)
-
-    def test_422_is_never_retried_because_it_is_the_stop_condition(self):
-        """422 is Gamma's honest 'past the end'. Retrying it turns a stop into a stall."""
-        calls = {"n": 0}
-
-        def gone(url, timeout=40):
-            calls["n"] += 1
-            raise self._err(422)
-
-        with mock.patch.object(pm, "_get", gone), mock.patch.object(pm.time, "sleep", lambda s: None):
-            with self.assertRaises(urllib.error.HTTPError):
-                _get_retry("u")
-        self.assertEqual(calls["n"], 1, "422 must not be retried")
-
-    def test_a_persistent_failure_raises_rather_than_returning_a_short_page(self):
-        calls = {"n": 0}
-
-        def dead(url, timeout=40):
-            calls["n"] += 1
-            raise self._err(503)
-
-        with mock.patch.object(pm, "_get", dead), mock.patch.object(pm.time, "sleep", lambda s: None):
-            with self.assertRaises(urllib.error.HTTPError):
-                _get_retry("u", attempts=4)
-        self.assertEqual(calls["n"], 4)
-
-    def test_a_network_error_is_also_retried(self):
-        calls = {"n": 0}
-
-        def flaky(url, timeout=40):
-            calls["n"] += 1
-            if calls["n"] < 2:
-                raise TimeoutError("slow")
-            return []
-
-        with mock.patch.object(pm, "_get", flaky), mock.patch.object(pm.time, "sleep", lambda s: None):
-            self.assertEqual(_get_retry("u"), [])
-        self.assertEqual(calls["n"], 2)
 
 
 if __name__ == "__main__":

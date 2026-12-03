@@ -34,8 +34,8 @@ import collections
 import json
 import time
 import urllib.error
-import urllib.request
 
+from kairos import net
 from kairos.book import cost_to_buy, fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.legset import (
@@ -44,7 +44,6 @@ from kairos.legset import (
     residual_failure_bound,
     verify_leg_set,
 )
-from kairos.polymarket import HEADERS, _get_retry
 
 GAMMA = "https://gamma-api.polymarket.com/markets"
 PAGE = 100
@@ -84,7 +83,7 @@ def open_neg_risk_markets(pages: int) -> list[dict]:
     for ascending in ("false", "true"):
         for i in range(pages):
             try:
-                batch = _get_retry(
+                batch = net.get_json_retry(
                     f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
                     f"&order=volumeNum&ascending={ascending}"
                 )

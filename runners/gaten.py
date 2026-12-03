@@ -29,10 +29,10 @@ import json
 import time
 from datetime import datetime, timezone
 
+from kairos import net
 from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.inference import weighted_share_ci
-from kairos.polymarket import _get_retry
 from runners.gatem import GAMMA, PAGE, open_universe
 
 #: Frozen in the registration. Moving a boundary after seeing a result converts the test into a
@@ -60,7 +60,7 @@ def age_sorted(pages: int, ascending: str) -> list[dict]:
     out: list[dict] = []
     for i in range(pages):
         try:
-            batch = _get_retry(
+            batch = net.get_json_retry(
                 f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
                 f"&order=createdAt&ascending={ascending}"
             )

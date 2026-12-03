@@ -19,12 +19,11 @@ from __future__ import annotations
 
 import argparse
 import collections
-import json
 import random
 import time
-import urllib.request
 from statistics import median
 
+from kairos import net
 from kairos.carry import deployed_capital, liquidation_move, naive_carry, simulate
 from kairos.costs import CONSERVATIVE
 
@@ -45,14 +44,8 @@ MIN_INSTRUMENTS = 3
 
 
 def _get(url: str, tries: int = 3):
-    for i in range(tries):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            return json.loads(urllib.request.urlopen(req, timeout=25).read())
-        except Exception:
-            if i == tries - 1:
-                raise
-            time.sleep(1.5 * (i + 1))
+    return net.get_json_retry(url, attempts=tries, timeout=25,
+                              headers={"User-Agent": "Mozilla/5.0"})
 
 
 def funding_history(inst: str, pages: int = 12) -> list[tuple[int, float]]:

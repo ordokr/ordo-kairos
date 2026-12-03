@@ -48,11 +48,11 @@ from dataclasses import replace
 from pathlib import Path
 from statistics import median
 
+from kairos import net
 from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.crossvenue import gate_d0_verdict, round_trip_cost
 from kairos.kalshi import KALSHI_FEES, fetch_books
-from kairos.polymarket import _get_retry
 
 GAMMA_MARKET = "https://gamma-api.polymarket.com/markets"
 
@@ -78,7 +78,7 @@ def aligned_pairs() -> list[dict]:
 def poly_handles(pm_id: str) -> tuple[str, str] | str:
     """``(yes_token, no_token)`` for a Polymarket market id, or a named refusal."""
     try:
-        raw = _get_retry(f"{GAMMA_MARKET}/{pm_id}", timeout=20)
+        raw = net.get_json_retry(f"{GAMMA_MARKET}/{pm_id}", timeout=20)
     except urllib.error.HTTPError as e:
         return f"http_{e.code}"
     except (urllib.error.URLError, TimeoutError, OSError):

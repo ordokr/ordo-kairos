@@ -26,8 +26,8 @@ import json
 import time
 from statistics import median
 
+from kairos import net
 from kairos.book import fetch_book_result, queue_fills
-from kairos.polymarket import _get_retry
 from kairos.rewards import book_score, order_score, q_min, share_of_pool
 from runners.gatem import open_universe, quote
 
@@ -63,7 +63,7 @@ def reward_terms(condition_id: str):
     the third is real — it exists in the live universe (AXIOMS G5).
     """
     try:
-        d = _get_retry(CLOB_MARKET + str(condition_id), timeout=15)
+        d = net.get_json_retry(CLOB_MARKET + str(condition_id), timeout=15)
     except Exception:
         return "terms_unfetchable"
     rw = (d or {}).get("rewards") or {}

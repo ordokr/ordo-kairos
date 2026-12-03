@@ -41,8 +41,9 @@ import time
 import urllib.error
 from statistics import median
 
+from kairos import net
 from kairos.microstructure import bootstrap_ci, contributions, realized_half_spread
-from kairos.polymarket import _get_retry, cache_dir
+from kairos.polymarket import cache_dir
 from runners.gatem import HORIZONS, interval_verdict, open_universe, quote
 
 CLOB_HISTORY = "https://clob.polymarket.com/prices-history"
@@ -77,7 +78,7 @@ def minute_history(token_id: str) -> list[float]:
         except json.JSONDecodeError:
             pass
     try:
-        raw = _get_retry(f"{CLOB_HISTORY}?market={token_id}&interval=1d&fidelity=1", timeout=25)
+        raw = net.get_json_retry(f"{CLOB_HISTORY}?market={token_id}&interval=1d&fidelity=1", timeout=25)
     except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, OSError,
             json.JSONDecodeError):
         return []
