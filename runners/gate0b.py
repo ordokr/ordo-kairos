@@ -1,6 +1,6 @@
 """Gate 0b — is stratified search worth its own cost?
 
-    python gate0b.py [--replications N] [--events N]
+    python -m runners.gate0b [--replications N] [--events N]
 
 Gate 0 established that the stratified protocol's false-positive rate is controlled once the search
 is priced against the distribution of the maximum, and that on the **strong diffuse** control it

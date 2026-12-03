@@ -1,6 +1,6 @@
 """Class B candidate scan: live negRisk groups, verified leg sets, real book depth.
 
-    python scanb.py [--groups N] [--size 25]
+    python -m runners.scanb [--groups N] [--size 25]
 
 **This produces candidates, never confirmed arbitrage** (AXIOMS A5, D1). Nothing here trades, sizes
 a position, or touches capital (F3). Its output is a shortlist and, more usefully, a **census of why

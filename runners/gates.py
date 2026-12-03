@@ -1,6 +1,6 @@
 """Gate S: subsidy persistence — how long must it hold, and how long has it been seen to hold.
 
-    python gates.py [--pages 20]
+    python -m runners.gates [--pages 20]
 
 ``docs/PROTOCOL.md`` Class S. Registered 2026-09-14, before this was written and before any cadence,
 direction or hazard figure was computed.
@@ -25,7 +25,7 @@ from kairos.persistence import (
     parse_schedule_version, rule_of_three, separation_auc, take_pair, weighted_direction,
     weighted_instability,
 )
-from gatem import open_universe, quote
+from runners.gatem import open_universe, quote
 
 #: Pre-committed before the real cohorts were built, and validated on the null worlds below.
 AUC_FLOOR = 0.90

@@ -1,6 +1,6 @@
 """Gate C — can the cross-venue pairing pipeline correctly find NOTHING?
 
-    python gatec.py [--pairs N] [--seed S]
+    python -m runners.gatec [--pairs N] [--seed S]
 
 ``docs/PROTOCOL.md`` Gate C registers this gate ahead of the measurement it licenses, for the same
 reason Decision 001 held Class B behind Gate B: the false-positive mode is **unmeasured and severe**,

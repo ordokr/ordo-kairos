@@ -1,6 +1,6 @@
 """Venue feasibility inventory: can a third venue supply what Gate C requires?
 
-    python venues.py [--sample 80]
+    python -m runners.venues [--sample 80]
 
 ``docs/PROTOCOL.md`` Gate C's stopping rule says that below 200 verified pairs the verdict is
 WITHHELD and *"the honest next move is a different venue pair"*. This is that move, done as a

@@ -1,6 +1,6 @@
 """Gate K.0: is a maker better paid on Kalshi? The cheap structural precondition.
 
-    python gatek.py [--pages 12]
+    python -m runners.gatek [--pages 12]
 
 ``docs/PROTOCOL.md`` Class K. Registered 2026-09-14, before this was written and before any Kalshi
 spread figure was computed.

@@ -1,6 +1,6 @@
 """Gate M2: the subsidised maker — spread, rebates and holding rewards together.
 
-    python gatem2.py [--markets 200]
+    python -m runners.gatem2 [--markets 200]
 
 ``docs/PROTOCOL.md`` Class M2. Registered 2026-09-14, before this was written and before any rebate
 figure was computed.
@@ -34,8 +34,8 @@ from statistics import median
 from kairos.book import fetch_book_result, queue_fills
 from kairos.costs import CONSERVATIVE
 from kairos.rewards import holding_reward, maker_rebate
-from gatem import open_universe, quote
-from gate3 import RETENTION, side_flow_contracts
+from runners.gatem import open_universe, quote
+from runners.gate3 import RETENTION, side_flow_contracts
 
 #: Posted by the venue, variable at its discretion. A subsidy, not an edge.
 HOLDING_RATE = 0.0325

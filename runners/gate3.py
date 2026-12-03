@@ -1,6 +1,6 @@
 """Gate 3.0 for Class M: does the fill arrive at all?
 
-    python gate3.py [--markets 250] [--size 25]
+    python -m runners.gate3 [--markets 250] [--size 25]
 
 ``docs/PROTOCOL.md`` Gate 3.0. Registered 2026-09-14, before this was built and before any book depth
 was fetched for the measured set.
@@ -41,7 +41,7 @@ from statistics import median
 
 from kairos.book import fetch_book_result, queue_fills
 from kairos.costs import CONSERVATIVE
-from gatem import open_universe, quote
+from runners.gatem import open_universe, quote
 
 #: Measured by `scanm.py` on 237 markets and 276,421 pooled observations: R(60) = +0.00039 against a
 #: median quoted half-spread of +0.01000. Carried as a **ratio** because it is the transferable

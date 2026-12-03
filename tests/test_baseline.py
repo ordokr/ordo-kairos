@@ -169,8 +169,8 @@ class TestRejectedHypothesisIsContained(unittest.TestCase):
     #: the drift this test exists to catch.
     ALLOWED = {
         "kairos/baseline.py",
-        "gate1.py",
-        "demo.py",
+        "runners/gate1.py",
+        "runners/demo.py",
         "tests/test_baseline.py",
     }
     REJECTED_NAMES = ("LogitRecalibration", "MarketBaseline")

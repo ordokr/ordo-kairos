@@ -1,6 +1,6 @@
 """Measure the negRisk exhaustiveness failure rate — the number Class B's universe turns on.
 
-    python exhaustiveness.py [--limit N]
+    python -m runners.exhaustiveness [--limit N]
 
 ``kairos.legset`` refuses an arbitrage whose edge cannot absorb the residual risk that a group is
 **not** exhaustive: if no listed outcome occurs, every leg resolves NO, the set pays $0 instead of

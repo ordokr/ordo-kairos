@@ -1,7 +1,7 @@
 """Gate F: funding-rate carry, net of four crossings and of the liquidation that pays for it.
 
-    python gatef.py --nulls      # the null gate, which must pass first
-    python gatef.py              # the measurement
+    python -m runners.gatef --nulls      # the null gate, which must pass first
+    python -m runners.gatef              # the measurement
 
 ``docs/PROTOCOL.md`` Class F. Registered 2026-09-14, before this was written and before any carry
 P&L was computed.
@@ -170,7 +170,7 @@ def run_nulls(reps: int, periods: int, leverage: float) -> int:
         print("  The estimator does not separate the worlds. Fix it; do not tune them (A8).")
     else:
         print("  It reports losses where the carry is taken back and profits where it survives.")
-        print("  `python gatef.py` is licensed.")
+        print("  `python -m runners.gatef` is licensed.")
     print("=" * 92)
     return 0 if ok else 1
 

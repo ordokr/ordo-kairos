@@ -1,6 +1,6 @@
 """Build the alignment table: frozen group labels, then two mechanical guards.
 
-    python adjudicate.py
+    python -m runners.adjudicate
 
 ``docs/PROTOCOL.md`` Gate C3 registers the table. This script makes it **reproducible** rather than
 a shell artefact: the group labels are data, the guards are code, and running it regenerates
@@ -35,7 +35,7 @@ import json
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 CANDIDATES = ROOT / "docs" / "alignment-candidates.json"
 GROUPS = ROOT / "docs" / "alignment-groups.json"
 TABLE = ROOT / "docs" / "ALIGNMENT.json"

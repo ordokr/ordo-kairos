@@ -1,7 +1,7 @@
 """Replication of the two look-#1 near-misses on **disjoint** events.
 
-    python replicate.py              # Look 2: offset pagination
-    python replicate.py --windowed   # Look 3: date windows, escaping the 2100-offset ceiling
+    python -m runners.replicate              # Look 2: offset pagination
+    python -m runners.replicate --windowed   # Look 3: date windows, escaping the 2100-offset ceiling
 
 Registered in ``docs/PROTOCOL.md`` ("Look 2" and "Look 3") **before the corresponding data was
 fetched**. Nothing here may be changed to accommodate a result; if something must change, the run is
@@ -42,7 +42,7 @@ import sys
 
 # The literal implementations look #1 ran. Imported rather than reimplemented so that "the same
 # hypothesis" is enforced by the module system instead of by a comment.
-from gate1 import _fit_logit, _fit_raw
+from runners.gate1 import _fit_logit, _fit_raw
 from kairos.forecasters import FORECASTERS, rolling_oos
 from kairos.inference import superiority_test
 from kairos.polymarket import (

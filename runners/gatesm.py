@@ -1,6 +1,6 @@
 """Gate SM.0: a different counterparty population. Does Smarkets quote a wider spread?
 
-    python gatesm.py [--events 200]
+    python -m runners.gatesm [--events 200]
 
 ``docs/PROTOCOL.md`` Class SM. Registered 2026-09-14, before this was written and before any
 Smarkets spread figure was computed.

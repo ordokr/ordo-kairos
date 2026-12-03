@@ -1,6 +1,6 @@
 """Gate N.0: new-listing dynamics. Is there room in a book nobody has quoted yet?
 
-    python gaten.py [--pages 20] [--books 150]
+    python -m runners.gaten [--pages 20] [--books 150]
 
 ``docs/PROTOCOL.md`` Class N. Registered 2026-09-14, before this was written and before any
 spread-by-age figure was computed.
@@ -33,7 +33,7 @@ from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.inference import weighted_share_ci
 from kairos.polymarket import _get_retry
-from gatem import GAMMA, PAGE, open_universe
+from runners.gatem import GAMMA, PAGE, open_universe
 
 #: Frozen in the registration. Moving a boundary after seeing a result converts the test into a
 #: search over cut points (AXIOMS A8, C7).

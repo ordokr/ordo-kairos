@@ -1,6 +1,6 @@
 """Gate M.0: the maker dead-on-arrival check.
 
-    python gatem.py [--pages 21]
+    python -m runners.gatem [--pages 21]
 
 ``docs/PROTOCOL.md`` Class M / Gate M.0. Registered 2026-09-14, before this was built and before any
 spread or volume number existed.
@@ -278,7 +278,7 @@ def run_nulls(reps: int, n: int) -> int:
         print("  The estimator reports losses where flow is informed and the half-spread where it")
         print("  is not, and abstains rather than guessing when the sample cannot carry the call.")
         print(f"  Minimum usable observations per unit is set by this: below ~{n:,} the loss")
-        print("  worlds return `none` rather than `loss`. `python scanm.py` is licensed.")
+        print("  worlds return `none` rather than `loss`. `python -m runners.scanm` is licensed.")
     print("=" * 88)
     return 0 if ok else 1
 

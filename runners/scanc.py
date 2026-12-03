@@ -1,6 +1,6 @@
 """Gate C measurement: the executable cross-venue deviation, Polymarket vs Kalshi.
 
-    python scanc.py [--pages N] [--kalshi-pages N] [--sizes 5,10,25,50]
+    python -m runners.scanc [--pages N] [--kalshi-pages N] [--sizes 5,10,25,50]
 
 Registered in ``docs/PROTOCOL.md`` Gate C **before any paired data was fetched**, and licensed by
 ``gatec.py``, which established that the matcher refuses all seven registered near-misses while
@@ -110,7 +110,7 @@ def run_alignment(polys, kalshis) -> int:
     import json
     from kairos.nullworld import POWER_FLOOR
 
-    table = json.loads((Path(__file__).resolve().parent / "docs" / "ALIGNMENT.json")
+    table = json.loads((Path(__file__).resolve().parents[1] / "docs" / "ALIGNMENT.json")
                        .read_text(encoding="utf-8"))
     pairs = [t for t in table["pairs"] if t["label"] != "DISTINCT"]
     recall = (sum(1 for t in pairs if t["matcher_paired"]) / len(pairs)) if pairs else 0.0

@@ -5,7 +5,7 @@ economics models, section 2 reproduces a known mechanism on deterministic synthe
 section 3 is published arithmetic. Section 5 uses published measurements as inputs. No forecast and
 no edge is being asserted anywhere.
 
-    python demo.py
+    python -m runners.demo
 """
 
 from __future__ import annotations

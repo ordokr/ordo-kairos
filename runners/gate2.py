@@ -1,6 +1,6 @@
 """Gate 2a — can any forecaster add information beyond the market price?
 
-    python gate2.py [--pages N] [--limit M]
+    python -m runners.gate2 [--pages N] [--limit M]
 
 ``docs/PROTOCOL.md`` Gate 2, ensemble sub-protocol, run **in the registered order and stopping at
 the first rung that is not beaten**:

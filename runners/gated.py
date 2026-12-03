@@ -1,6 +1,6 @@
 """Gate D.0: the dead-on-arrival check that runs *before* a convergence pipeline is built.
 
-    python gated.py [--size 25] [--pairs N]
+    python -m runners.gated [--size 25] [--pairs N]
 
 ``docs/PROTOCOL.md`` Class C registers this as the first thing that runs, and registers the prior
 against it in the same breath:
@@ -70,7 +70,7 @@ def aligned_pairs() -> list[dict]:
     Table order, not gap order: selecting pairs by their observed deviation is the forking path the
     registration's data discipline exists to close.
     """
-    table = json.loads((Path(__file__).resolve().parent / "docs" / "ALIGNMENT.json")
+    table = json.loads((Path(__file__).resolve().parents[1] / "docs" / "ALIGNMENT.json")
                        .read_text(encoding="utf-8"))
     return [t for t in table["pairs"] if t["label"] != "DISTINCT"]
 

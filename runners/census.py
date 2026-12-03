@@ -1,6 +1,6 @@
 """Feasibility census: is either hypothesis class *measurable* before it is interesting?
 
-    python census.py [--pages N] [--probe M]
+    python -m runners.census [--pages N] [--probe M]
 
 Gate 0 established that detecting a market-relative forecasting edge needs **hundreds of
 independent events**. That turns a question nobody had asked into the gating one: does the venue

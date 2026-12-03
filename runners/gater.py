@@ -1,6 +1,6 @@
 """Gate R: subsidy capture, net of measured adverse selection.
 
-    python gater.py [--markets 120]
+    python -m runners.gater [--markets 120]
 
 ``docs/PROTOCOL.md`` Class R. Registered 2026-09-14, before this was written and before any reward
 score was computed.
@@ -29,7 +29,7 @@ from statistics import median
 from kairos.book import fetch_book_result, queue_fills
 from kairos.polymarket import _get_retry
 from kairos.rewards import book_score, order_score, q_min, share_of_pool
-from gatem import open_universe, quote
+from runners.gatem import open_universe, quote
 
 CLOB_MARKET = "https://clob.polymarket.com/markets/"
 

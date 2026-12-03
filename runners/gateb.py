@@ -1,6 +1,6 @@
 """Gate B — can the Class B pipeline correctly find NOTHING?
 
-    python gateb.py [--groups N] [--horizons ...]
+    python -m runners.gateb [--groups N] [--horizons ...]
 
 ``docs/CENSUS-RESULTS.md`` Decision 001 held Class B behind this gate: its false-positive mode is
 **unmeasured and severe**, and a scanner built before its gate repeats the error Gate 0 exists to

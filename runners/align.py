@@ -1,6 +1,6 @@
 """Surface cross-venue candidates for adjudication. **Fetches no prices, ever.**
 
-    python align.py [--top 60]
+    python -m runners.align [--top 60]
 
 ``docs/PROTOCOL.md`` Gate C3 registers the alignment table and the one protection that matters for
 it: **adjudication happens before any price is fetched.** The adjudicator knows which answer is
@@ -28,9 +28,9 @@ from pathlib import Path
 from kairos.crossvenue import kalshi_descriptor, polymarket_descriptor
 from kairos.identity import compare_identities
 from kairos.kalshi import fetch_events
-from scanc import ascii_safe, polymarket_universe
+from runners.scanc import ascii_safe, polymarket_universe
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[1]
 CANDIDATES = ROOT / "docs" / "alignment-candidates.json"
 
 STOP_FRACTION = 0.02

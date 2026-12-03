@@ -142,7 +142,8 @@ git log provenance/pre-squash --diff-filter=A --format=%H -- gates.py       # ru
 git log provenance/pre-squash --format=%H -S 'Class S' -- docs/PROTOCOL.md  # registration
 ```
 
-The registration hash is the older of the two. Same for `gated.py` / `Class C`.
+The registration hash is the older of the two. Same for `gated.py` / `Class C`. The paths are
+root-level because that is where the runners lived on the tag; on `main` they are in `runners/`.
 
 The claim is true as a fact about how the work was done, and **not independently verifiable for six
 of eight gates**. A repository whose entire value rests on pre-registration should say so in its own
@@ -194,13 +195,13 @@ that read **100%** on a venue purely because its tick was half the size.
 Python 3.11+. **Zero third-party dependencies** — standard library only.
 
 ```bash
-python gatem.py      # maker spread capture and adverse selection
-python gatem2.py     # rebates and holding rewards
-python gatef.py --nulls && python gatef.py   # funding carry, null gate first
-python gates.py      # subsidy persistence
-python gatek.py      # Kalshi
-python gatesm.py     # Smarkets
-python gaten.py      # new listings
+python -m runners.gatem      # maker spread capture and adverse selection
+python -m runners.gatem2     # rebates and holding rewards
+python -m runners.gatef --nulls && python -m runners.gatef   # funding carry, null gate first
+python -m runners.gates      # subsidy persistence
+python -m runners.gatek      # Kalshi
+python -m runners.gatesm     # Smarkets
+python -m runners.gaten      # new listings
 python -m unittest discover -s tests   # 686 tests
 ```
 
@@ -216,7 +217,7 @@ drifts; the results documents record what was measured on the day.
 | `docs/AXIOMS.md` | the rules the gates are judged against |
 | `docs/*-RESULTS.md` | one per gate, 22 of them |
 | `kairos/` | the estimators and the null worlds |
-| `gate*.py`, `scan*.py` | runners, one per gate |
+| `runners/` | one runner per gate, scan or probe; run as `python -m runners.<name>` |
 | `tests/` | 686 tests, including the corrections meta-guard |
 
 ## Licence

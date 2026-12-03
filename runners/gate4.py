@@ -1,6 +1,6 @@
 """Gate 4.0: the capacity ceiling, measured before another edge is searched for.
 
-    python gate4.py [--size 25] [--pairs N]
+    python -m runners.gate4 [--size 25] [--pairs N]
 
 ``docs/PROTOCOL.md`` Gate 4.0. Registered 2026-09-14, before this was built and before any capacity
 number existed.
@@ -36,7 +36,7 @@ from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.economics import StrategyEconomics, rank_strategies
 from kairos.kalshi import fetch_books
-from gated import DAYS_HELD, aligned_pairs, best_round_trip, poly_handles
+from runners.gated import DAYS_HELD, aligned_pairs, best_round_trip, poly_handles
 
 #: The objective floor, registered: the repo's own opportunity cost of locked collateral. A strategy
 #: that cannot beat the carry rate the cost model already charges it is strictly worse than not

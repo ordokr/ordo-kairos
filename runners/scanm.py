@@ -1,8 +1,8 @@
 """Gate M measurement: what a maker actually keeps, on real Polymarket price history.
 
-    python scanm.py [--markets 150]
+    python -m runners.scanm [--markets 150]
 
-``docs/PROTOCOL.md`` Gate M. **`python gatem.py --nulls` must pass first** and did, on 2026-09-14:
+``docs/PROTOCOL.md`` Gate M. **`python -m runners.gatem --nulls` must pass first** and did, on 2026-09-14:
 the estimator reports losses where flow is informed, the half-spread where it is not, and abstains
 rather than guessing when the sample cannot carry the call.
 
@@ -43,7 +43,7 @@ from statistics import median
 
 from kairos.microstructure import bootstrap_ci, contributions, realized_half_spread
 from kairos.polymarket import _get_retry, cache_dir
-from gatem import HORIZONS, interval_verdict, open_universe, quote
+from runners.gatem import HORIZONS, interval_verdict, open_universe, quote
 
 CLOB_HISTORY = "https://clob.polymarket.com/prices-history"
 

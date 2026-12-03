@@ -1,6 +1,6 @@
 """Measure the matcher's RECALL — the number Gate C said it could not produce.
 
-    python recall.py [--top 40]
+    python -m runners.recall [--top 40]
 
 Every conclusion drawn from ``scanc.py`` so far rests on an unmeasured quantity: how often the
 matcher finds a cross-venue pair that really is one. Gate C measured **precision** exhaustively
@@ -32,7 +32,7 @@ import time
 from kairos.crossvenue import kalshi_descriptor, polymarket_descriptor
 from kairos.identity import compare_identities
 from kairos.kalshi import fetch_events
-from scanc import ascii_safe, polymarket_universe
+from runners.scanc import ascii_safe, polymarket_universe
 
 #: Tokens appearing in more than this fraction of one venue's markets carry no discriminating
 #: power and blow up the candidate lists ("will", "2026", "president"). Dropped from the index only

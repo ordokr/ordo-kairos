@@ -1,6 +1,6 @@
 """Gate 1 — does ``q_ref`` earn its existence?
 
-    python gate1.py [--pages N] [--limit M] [--lead-hours H]
+    python -m runners.gate1 [--pages N] [--limit M] [--lead-hours H]
 
 ``docs/PROTOCOL.md`` Gate 1. Four frozen baselines, each fitted **strictly on events that resolved
 earlier** and evaluated on later ones, with a sealed final holdout queried exactly once:

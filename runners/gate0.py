@@ -1,6 +1,6 @@
 """Run the Gate-0 null-world falsification harness.
 
-    python gate0.py [--quick]
+    python -m runners.gate0 [--quick]
 
 ``docs/PROTOCOL.md`` Gate 0. This ranks above all strategy discovery: before asking whether Kairos
 can find an edge, we ask whether it reliably fails to find one that does not exist - and whether it
