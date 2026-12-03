@@ -169,7 +169,6 @@ class TestPass8ApparatusCeilingsAreNotDataCeilings(unittest.TestCase):
 
     def test_the_pagination_ceiling_is_named_and_documented_as_an_api_limit(self):
         self.assertEqual(pm.MAX_OFFSET, 2000)
-        doc = pm.__doc__ or ""
         src = (ROOT / "kairos" / "polymarket.py").read_text(encoding="utf-8")
         self.assertIn("26,143", src,
                       "the windowed reach must stay recorded next to the offset ceiling, so the "

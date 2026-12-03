@@ -137,7 +137,6 @@ class TestSuperiorityTest(unittest.TestCase):
 
     def test_the_wild_bootstrap_refuses_degenerate_zero_variance_input(self):
         """Identical forecasts carry no information; refusing beats reporting a spurious p."""
-        f = [0.5] * 40
         clusters = [i // 4 for i in range(40)]
         with self.assertRaises(InferenceError):
             wild_cluster_bootstrap_test([0.0] * 40, clusters, n_boot=50)

@@ -88,7 +88,7 @@ def main() -> int:
     print("  they are QUIET, so (a) should approach zero fills and (b) is the interesting one.")
     print("  NOTHING IS TRADED OR QUOTED.")
 
-    print(f"\n[1/3] Sweeping for in-band markets with tick room...", flush=True)
+    print("\n[1/3] Sweeping for in-band markets with tick room...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     eligible: list[tuple[dict, float, float, float, float]] = []
     for m in open_universe(args.pages):
@@ -145,7 +145,7 @@ def main() -> int:
         b = sum(min(flow, size) * cb for _, _, flow, _, cb, _ in rows)
         return a * DAYS_PER_YEAR, b * DAYS_PER_YEAR
 
-    print(f"\n[3/3] Queue depth against daily one-sided flow")
+    print("\n[3/3] Queue depth against daily one-sided flow")
     print(f"  median touch depth (contracts)   : {median(r[1] for r in rows):,.0f}")
     print(f"  median one-sided daily flow      : {median(r[2] for r in rows):,.0f}")
     print(f"  markets where the queue NEVER clears in a day : {starved}/{len(rows)} "
@@ -179,7 +179,7 @@ def main() -> int:
     else:
         print("  GATE 3.0: both variants clear. Class M survives; Gate 4 re-runs against maker")
         print("  numbers rather than taker ones.")
-    print(f"\n  Unmodelled and all cutting against: competitive requoting, adverse selection at")
+    print("\n  Unmodelled and all cutting against: competitive requoting, adverse selection at")
     print("  the touch, partial fills, cancellation. Maker rewards are excluded and cut for.")
     print("=" * 88)
     return 0

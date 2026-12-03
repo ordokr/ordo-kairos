@@ -104,7 +104,7 @@ def main() -> int:
     print("  The tick test attenuates R toward zero, which FLATTERS the maker: a refutation here")
     print("  is safer than a pass. NOTHING IS TRADED OR QUOTED.")
 
-    print(f"\n[1/3] Sweeping for in-band markets with tick room...", flush=True)
+    print("\n[1/3] Sweeping for in-band markets with tick room...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     eligible: list[tuple[dict, float]] = []
     for m in open_universe(args.pages):
@@ -157,7 +157,7 @@ def main() -> int:
         if census[key]:
             print(f"      {key:<32} {census[key]}")
 
-    print(f"\n[3/3] Realized half-spread")
+    print("\n[3/3] Realized half-spread")
     print(f"  {'horizon':>8} {'R(k)':>10} {'interval':>26} {'obs':>10}")
     for k in HORIZONS:
         obs = pooled_by_horizon[k]

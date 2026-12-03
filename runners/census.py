@@ -35,7 +35,6 @@ import sys
 import time
 import urllib.error
 from datetime import datetime, timezone
-from pathlib import Path
 
 from kairos import net
 from kairos.baseline import SettlementTerms
@@ -189,7 +188,7 @@ def main() -> int:
               f"of markets actually MEASURED")
     if failed:
         print(f"  !! fetch failed               {failed}/{probed} - excluded from the rate above,")
-        print(f"     because a failed measurement is not evidence of absent history (AXIOMS G5).")
+        print("     because a failed measurement is not evidence of absent history (AXIOMS G5).")
     if probed:
         if points:
             usable = sum(1 for n in points if n >= 5)

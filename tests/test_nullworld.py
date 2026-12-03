@@ -13,7 +13,6 @@ from kairos.inference import paired_deltas
 from kairos.nullworld import (
     PRICE_STRATA,
     GateReport,
-    World,
     WorldReport,
     _binomial_tail,
     _split_by_cluster,

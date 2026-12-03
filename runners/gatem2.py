@@ -78,7 +78,7 @@ def main() -> int:
     print(f"  holding rewards {HOLDING_RATE:.2%}/yr on position value - a TREASURY SUBSIDY, variable")
     print(f"  floor ${FLOOR_ANNUAL:.2f}/yr | NOTHING IS TRADED OR QUOTED")
 
-    print(f"\n[1/3] Sweeping for in-band, tick-room, fee-charging markets...", flush=True)
+    print("\n[1/3] Sweeping for in-band, tick-room, fee-charging markets...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     eligible: collections.Counter[str] = collections.Counter()
     rows = []
@@ -103,7 +103,7 @@ def main() -> int:
     for k, c in census.most_common(8):
         print(f"      {k:<34} {c}")
 
-    print(f"\n[2/3] Pricing books and per-contract economics...", flush=True)
+    print("\n[2/3] Pricing books and per-contract economics...", flush=True)
     priced = []
     for m, spread, price, daily_vol, (rate, rebate) in rows:
         try:

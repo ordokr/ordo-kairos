@@ -177,7 +177,7 @@ def main() -> int:
         print("  licensed (AXIOMS A7). Fix the estimator, not the worlds (A8).")
         return 1
 
-    print(f"\n[2/4] Sweeping fee-enabled markets for creation-date cohorts...", flush=True)
+    print("\n[2/4] Sweeping fee-enabled markets for creation-date cohorts...", flush=True)
     print("      NOTE: band and tick-room filters are NOT applied here. They select on")
     print("      tradeability, which correlates with recency, and would manufacture separation.")
     cohorts: dict[tuple[str, int], list[float]] = {}
@@ -219,7 +219,7 @@ def main() -> int:
               f"{months_between(max(d), now):>7.1f}mo "
               f"{months_between(min(d), now):>7.1f}mo{flag}")
 
-    print(f"\n[3/4] Succession, direction, instability")
+    print("\n[3/4] Succession, direction, instability")
     pairs = detect_succession(cohorts, auc_floor=AUC_FLOOR, alpha=ALPHA, rng=rng,
                               n_permutations=PERMUTATIONS)
     multi = {f for f, _ in cohorts}
@@ -255,7 +255,7 @@ def main() -> int:
         print(f"      weighted instability {instability:.2%} "
               f"(tolerance {STABILITY_TOL:.0%})")
 
-    print(f"\n[4/4] Hazard bound and payback")
+    print("\n[4/4] Hazard bound and payback")
     prog_start = min(min(d) for d in cohorts.values())
     prog_months = months_between(prog_start, now)
     sched_months = sum(months_between(min(d), now) for d in cohorts.values())
@@ -273,7 +273,7 @@ def main() -> int:
     # inside the window the subsidy has been observed to exist (CORRECTIONS.md Pass 35).
     stability = prog_months
     print(f"\n      Payback in months. 'X' exceeds the {stability:.1f}-month observed programme")
-    print(f"      life, i.e. the build never repays inside any window the subsidy has been seen")
+    print("      life, i.e. the build never repays inside any window the subsidy has been seen")
     print(f"      to hold. Capital is Gate M2's, at ${PERSON_MONTH_COST:,.0f} per person-month.")
     print(f"\n      {'size':>6} {'capital':>10} {'net/yr':>9} {'ROC':>6}" +
           "".join(f"{str(int(b)) + 'mo build':>12}" for b in BUILD_MONTHS if b > 0))
@@ -316,7 +316,7 @@ def main() -> int:
         print("  This is not a failure of the hypothesis, and it is NOT licence to proceed as")
         print("  though the gate had passed.")
         if direction is not None:
-            print(f"\n  Recorded but NOT a verdict: the one established revision held the")
+            print("\n  Recorded but NOT a verdict: the one established revision held the")
             print(f"  maker's take EXACTLY flat (direction {direction:+.6f}, instability "
                   f"{instability:.2%}) while the taker fee rose 0.03 -> 0.05.")
             print("  The venue took the whole increase. One observation, and not a trend.")

@@ -25,11 +25,9 @@ Gate 1 established the benchmark: **raw market price**. `q_ref` was rejected.
 from __future__ import annotations
 
 import argparse
-import itertools
 
 from kairos.forecasters import (
     FORECASTERS,
-    ForecasterSpec,
     effective_forecasters,
     error_correlations,
     tilt_correlations,
@@ -130,7 +128,7 @@ def main() -> int:
     print(f"\n{'=' * 84}\nENSEMBLE LADDER (stop at the first rung not beaten)\n{'=' * 84}")
     print(f"  rung 1  market alone       log score {bench:.5f}   (benchmark)")
 
-    print(f"\n  rung 2  best single model")
+    print("\n  rung 2  best single model")
     best_name, best_r, best_beats = None, None, False
     for m in models:
         r, beats, note = verdict(m, preds[m], raw, outcomes, cl, bench)

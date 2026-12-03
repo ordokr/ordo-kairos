@@ -30,10 +30,8 @@ arbitrage — so the gate measures what that inconsistency costs rather than ass
 
 from __future__ import annotations
 
-import math
 import random
 from dataclasses import dataclass, replace
-from typing import Callable, Sequence
 
 from .baseline import SettlementTerms
 from .costs import CONSERVATIVE, CostModel

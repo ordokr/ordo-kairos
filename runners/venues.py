@@ -25,7 +25,6 @@ like. This script reports which, so a rejected venue stays rejected for a stated
 from __future__ import annotations
 
 import argparse
-import collections
 import json
 import time
 import urllib.error

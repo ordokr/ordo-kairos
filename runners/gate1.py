@@ -28,8 +28,6 @@ outcomes better than the raw price.
 from __future__ import annotations
 
 import argparse
-import statistics
-import sys
 from dataclasses import dataclass
 from typing import Callable, Sequence
 

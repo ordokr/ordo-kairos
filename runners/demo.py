@@ -23,7 +23,6 @@ from kairos.score import (
     brier_score,
     deflated_sharpe_ratio,
     expected_max_sharpe,
-    log_score,
     min_backtest_length,
     skill_score,
 )
@@ -73,8 +72,8 @@ def main() -> None:
         print(f"    quoted {q:.2f}  ->  q_ref {base.fair_probability(q, 30.0):.4f}")
 
     q_star = base.baseline_series(prices, [30.0] * len(prices))
-    print(f"\n    [IN-SAMPLE - NOT EVIDENCE] The baseline above was fitted on these same prices and")
-    print(f"    outcomes, so the following demonstrates only that the transformation runs.")
+    print("\n    [IN-SAMPLE - NOT EVIDENCE] The baseline above was fitted on these same prices and")
+    print("    outcomes, so the following demonstrates only that the transformation runs.")
     print(f"    A forecaster judged against raw q scores skill "
           f"{skill_score(prices, outcomes, prices):+.4f} (trivially zero).")
     print(f"    The SAME forecaster judged against q_ref scores "

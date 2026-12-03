@@ -148,14 +148,14 @@ def run_nulls(reps: int, periods: int, leverage: float) -> int:
         print(f"  {name:<40} {median(rocs):>+11.4%} {rate:>6.0%} {calls['liq'] / reps:>5.0%} "
               f"{'-' if pays else f'{tail:8.4f}'} {str(pays):>7}  {verdict}")
 
-    print(f"\n  EXHIBIT - the naive carry sum, blind to the price path:")
+    print("\n  EXHIBIT - the naive carry sum, blind to the price path:")
     f, r = world(periods, seed=99, **WORLDS[0][1])
     real = simulate(f, r, leverage=leverage, taker_fee=TAKER_FEE, penalty=PENALTY)
     naive = naive_carry(f, taker_fee=TAKER_FEE) / deployed_capital(leverage)
     print(f"      liquidation_cascade: naive says {naive:+.4%}, truth is {real.return_on_capital:+.4%}"
           f"  (liquidated at period {real.periods_held})")
-    print(f"      A backtest that never looks at the price reports the PREMIUM and ignores the risk")
-    print(f"      it is paid for. That is the entire reason this gate exists.")
+    print("      A backtest that never looks at the price reports the PREMIUM and ignores the risk")
+    print("      it is paid for. That is the entire reason this gate exists.")
 
     print(f"\n{'=' * 92}")
     print(f"  GATE F NULL GATE: {'PASSED' if ok else 'FAILED'}")
@@ -191,7 +191,7 @@ def main() -> int:
     print("  Binance is HTTP 451 from this jurisdiction; OKX caps history at ~98 days.")
     print("  NOTHING IS TRADED. Venue eligibility is an operator precondition, not asserted here.")
 
-    print(f"\n[1/2] Fetching funding and price history...", flush=True)
+    print("\n[1/2] Fetching funding and price history...", flush=True)
     data = {}
     for inst in INSTRUMENTS:
         try:
@@ -218,7 +218,7 @@ def main() -> int:
         print(f"\n  WITHHELD - {len(data)} instruments against a floor of {MIN_INSTRUMENTS}.")
         return 0
 
-    print(f"\n[2/2] Net return on deployed capital, by leverage")
+    print("\n[2/2] Net return on deployed capital, by leverage")
     print(f"  {'instrument':<16} {'lev':>5} {'breach at':>10} {'net RoC/yr':>12} "
           f"{'liq':>5} {'vs 6%':>7}")
     best = (-1e18, None, None)

@@ -201,7 +201,7 @@ def main() -> int:
     for key, count in census.most_common():
         print(f"      {key:<44} {count}")
 
-    print(f"\n[2/2] Four-crossing round trip vs the observed entry gap")
+    print("\n[2/2] Four-crossing round trip vs the observed entry gap")
     print(f"  {'size':>6} {'n':>5} {'median gap':>12} {'largest gap':>13} "
           f"{'median trip':>13} {'zero-fee trip':>15}")
     for size in SIZES:

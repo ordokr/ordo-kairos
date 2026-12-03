@@ -95,12 +95,12 @@ def main() -> int:
     print(f"  Comparator: Polymarket's measured {POLYMARKET_FLOW_WITH_ROOM:.1%} of flow with room.")
     print("  NO fee or rebate is measured - Kalshi exposes none. NOTHING IS TRADED OR QUOTED.")
 
-    print(f"\n[1/3] Fetching Kalshi events...", flush=True)
+    print("\n[1/3] Fetching Kalshi events...", flush=True)
     events = K.fetch_events(pages=args.pages)
     markets = [m for e in events for m in (e.get("markets") or [])]
     print(f"      events {len(events)}   markets {len(markets)}")
 
-    print(f"\n[2/3] Applying preconditions...", flush=True)
+    print("\n[2/3] Applying preconditions...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     rows = []
     for m in markets:
@@ -117,7 +117,7 @@ def main() -> int:
         print(f"\n  WITHHELD - {len(rows)} markets against a floor of {MIN_MARKETS}. Apparatus.")
         return 0
 
-    print(f"\n[3/3] Spread in ticks, weighted by flow")
+    print("\n[3/3] Spread in ticks, weighted by flow")
     total_flow = sum(f for _, _, _, f in rows)
     ticks = [s / t for s, t, _, _ in rows]
     flow_with_room = sum(f for s, t, _, f in rows if s / t > 1.0 + 1e-9)

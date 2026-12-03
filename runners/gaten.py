@@ -186,7 +186,7 @@ def main() -> int:
     print("  A market with NO two-sided book is RETAINED as signal, not refused (G5).")
     print("  NOTHING IS TRADED OR QUOTED")
 
-    print(f"\n[1/3] Sweeping the open universe for age, spread and flow...", flush=True)
+    print("\n[1/3] Sweeping the open universe for age, spread and flow...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     rows = []
     for m in universe(args.pages):
@@ -213,7 +213,7 @@ def main() -> int:
 
     total_flow = sum(f for (_b, _a, _h, f, _t), _m in rows)
 
-    print(f"\n[2/3] By age bucket")
+    print("\n[2/3] By age bucket")
     print(f"      {'bucket':>8} {'markets':>8} {'no book':>9} {'flow $':>14} {'flow %':>8} "
           f"{'med half-spread':>16} {'med hrs to res':>15}")
     for b in order:
@@ -232,7 +232,7 @@ def main() -> int:
               f"{(f'{med:.6f}' if med is not None else 'no quoted flow'):>16} "
               f"{med_ttr:>14.0f}h")
 
-    print(f"\n[3/3] The two registered primaries")
+    print("\n[3/3] The two registered primaries")
     young_flow = sum(f for b in YOUNG for _, _, f, _ in by_bucket[b])
     capacity = young_flow / total_flow if total_flow else 0.0
 

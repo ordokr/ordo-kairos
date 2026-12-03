@@ -204,7 +204,7 @@ def main() -> int:
         print("  The generous ceiling does not clear the carry rate the cost model already")
         print("  charges this capital, so the strategy pays itself less than not trading.")
         print("  Per the registered decision rule, no further edge search is licensed.")
-    print(f"\n  Passing this floor would be necessary, never sufficient: hit_rate is 1.0, fixed")
+    print("\n  Passing this floor would be necessary, never sufficient: hit_rate is 1.0, fixed")
     print("  cost is $0, convergence is assumed complete, and impact is unmodelled.")
     print("=" * 88)
     return 0

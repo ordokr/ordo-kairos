@@ -87,7 +87,7 @@ def main() -> int:
     print(f"  Comparator: {COMPARATOR_HALF_SPREAD} half-spread (Kalshi measured; repo standing).")
     print("  NO fee or commission is measured. NOTHING IS TRADED OR QUOTED.")
 
-    print(f"\n[1/3] Fetching live events and markets...", flush=True)
+    print("\n[1/3] Fetching live events and markets...", flush=True)
     ev = get(f"/events/?state=live&limit={args.events}")
     if "_error" in ev:
         print(f"  WITHHELD - event fetch failed: {ev['_error']}")
@@ -103,7 +103,7 @@ def main() -> int:
         markets.extend(r.get("markets", []))
     print(f"      live events {len(events)}   markets {len(markets)}   fetch errors {errors['market_fetch']}")
 
-    print(f"\n[2/3] Fetching books and volumes...", flush=True)
+    print("\n[2/3] Fetching books and volumes...", flush=True)
     # Volume is per MARKET; quotes are per CONTRACT. Both are needed, so both are fetched.
     volumes: dict[str, float] = {}
     quotes: dict[str, dict] = {}
@@ -144,7 +144,7 @@ def main() -> int:
           f"markets with volume {len(volumes)}   "
           f"errors {dict(errors)}")
 
-    print(f"\n[3/3] Half-spread in probability units, weighted by volume")
+    print("\n[3/3] Half-spread in probability units, weighted by volume")
     census: collections.Counter[str] = collections.Counter()
     rows = []
     for cid, book in quotes.items():

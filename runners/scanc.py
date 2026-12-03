@@ -133,7 +133,7 @@ def run_alignment(polys, kalshis) -> int:
     for key, count in census.most_common():
         print(f"      {key:<38} {count}")
 
-    print(f"\nBASIS-RISK INVENTORY across aligned pairs (ways the two legs can come apart)")
+    print("\nBASIS-RISK INVENTORY across aligned pairs (ways the two legs can come apart)")
     for kind, count in basis.most_common():
         print(f"      {kind:<34} {count}/{len(pairs)}")
     print("      NOTHING here is riskless. Every aligned pair carries at least one of these.")

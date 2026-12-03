@@ -37,7 +37,6 @@ import time
 from kairos.book import cost_to_buy, fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.legset import (
-    break_even_failure_rate,
     fetch_event,
     residual_failure_bound,
     verify_leg_set,
@@ -104,7 +103,7 @@ def main() -> int:
     # authority supplies the legs and pagination only supplies the event ids worth asking about.
     # Verification is still what makes this sound: it is the reason the authority can be used as the
     # leg set rather than merely compared against one.
-    print(f"\n[2/3] Verifying leg sets against /events/<id>...", flush=True)
+    print("\n[2/3] Verifying leg sets against /events/<id>...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     verified: list[tuple[str, list[dict], object]] = []
     for eid, ms in groups:

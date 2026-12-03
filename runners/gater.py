@@ -124,7 +124,7 @@ def main() -> int:
     print(f"  floor ${FLOOR_ANNUAL:.2f}/yr | score = ((v-s)/v)^2 * size, so the edge earns ZERO")
     print("  Expected to be marginally positive and to vanish as share normalises. NOTHING TRADED.")
 
-    print(f"\n[1/3] Finding incentivized markets...", flush=True)
+    print("\n[1/3] Finding incentivized markets...", flush=True)
     census: collections.Counter[str] = collections.Counter()
     rows = []
     for m in open_universe(args.pages):
@@ -147,7 +147,7 @@ def main() -> int:
     for k, c in census.most_common(6):
         print(f"      {k:<32} {c}")
 
-    print(f"\n[2/3] Scoring the real books against the venue's own formula...", flush=True)
+    print("\n[2/3] Scoring the real books against the venue's own formula...", flush=True)
     priced = []
     for m, (pool, max_spread, min_size), price, daily_vol in rows:
         try:
@@ -191,7 +191,7 @@ def main() -> int:
         print(f"  {f:>15.1f} {'$' + format(r, ',.0f'):>12} {fl:>12,.0f} "
               f"{'$' + format(nr, ',.0f'):>16} {'$' + format(nc, ',.0f'):>16}")
 
-    print(f"\n  size curve at each size's own best distance (C11)")
+    print("\n  size curve at each size's own best distance (C11)")
     print(f"  {'size':>8} {'best s/v':>10} {'NET/yr':>14}")
     best_overall = (-1e18, None, None)
     for size in SIZES:

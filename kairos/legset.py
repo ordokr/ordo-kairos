@@ -42,7 +42,7 @@ from __future__ import annotations
 import json
 import urllib.error
 from dataclasses import dataclass, field
-from typing import Iterable, Sequence
+from typing import Iterable
 
 from . import net
 from .polymarket import cache_dir

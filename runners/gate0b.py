@@ -38,7 +38,7 @@ from __future__ import annotations
 import argparse
 import time
 
-from kairos.inference import paired_deltas, superiority_test
+from kairos.inference import superiority_test
 from kairos.nullworld import (
     ALPHA,
     POWER_FLOOR,
@@ -124,8 +124,8 @@ def main() -> int:
               + f"{cr:10.3f}")
 
     print("  " + "-" * 70)
-    print(f"  (null row is a false-positive rate; banded rows are power; "
-          f"ceiling = best obtainable)")
+    print("  (null row is a false-positive rate; banded rows are power; "
+          "ceiling = best obtainable)")
 
     # ---- verdict ----
     print(f"\n{'=' * 84}\nVERDICT\n{'=' * 84}")

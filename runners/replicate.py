@@ -38,11 +38,10 @@ appear below only as descriptive context, explicitly labelled non-inferential.
 from __future__ import annotations
 
 import argparse
-import sys
 
 # The literal implementations look #1 ran. Imported rather than reimplemented so that "the same
 # hypothesis" is enforced by the module system instead of by a comment.
-from runners.gate1 import _fit_logit, _fit_raw
+from runners.gate1 import _fit_logit
 from kairos.forecasters import FORECASTERS, rolling_oos
 from kairos.inference import superiority_test
 from kairos.polymarket import (
@@ -190,7 +189,7 @@ def main() -> int:
     print(f"LOOK {look} - REPLICATION ON DISJOINT EVENTS"
           + (" (WINDOWED RETRIEVAL)" if args.windowed else ""))
     print("=" * 84)
-    print(f"  registered in docs/PROTOCOL.md before this data existed")
+    print("  registered in docs/PROTOCOL.md before this data existed")
     print(f"  lead {LEAD_HOURS:.0f}h (same as look #1) | alpha {ALPHA} x2 (Bonferroni) | "
           f"materiality {MIN_RELATIVE_GAIN:.0%}")
 
@@ -241,7 +240,7 @@ def main() -> int:
 
     underpowered = len(fresh_clusters) < required
     if underpowered:
-        print(f"\n      -> SHORTFALL. Proceeding as registered, verdict will be WITHHELD.")
+        print("\n      -> SHORTFALL. Proceeding as registered, verdict will be WITHHELD.")
         print("         (The registration forbids fetching more because the result disappoints.)")
 
     cut = int(len(fresh_clusters) * (1 - HOLDOUT_FRAC))
@@ -250,7 +249,7 @@ def main() -> int:
     sealed = [o for o in fresh if o.cluster_id in set(sealed_c)]
     print(f"\n      development {len(dev_c)} events / SEALED {len(sealed_c)} events (queried once)")
 
-    print(f"\n[4/4] Rolling expanding-window folds on the fresh development set...", flush=True)
+    print("\n[4/4] Rolling expanding-window folds on the fresh development set...", flush=True)
     market_spec = next(f for f in FORECASTERS if f.name == "market")
     drift_spec = next(f for f in FORECASTERS if f.name == "drift")
     fitters = {

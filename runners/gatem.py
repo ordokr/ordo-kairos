@@ -218,7 +218,7 @@ def run_nulls(reps: int, n: int) -> int:
     # The exhibit: the same estimator read at a single short horizon, which is what a gate written
     # without a term structure would have used. Information has not arrived by k=1, so R(1) still
     # looks like the half-spread in worlds where the maker is being run over.
-    print(f"\n  EXHIBIT - a gate decided at R(1) instead of R(60):")
+    print("\n  EXHIBIT - a gate decided at R(1) instead of R(60):")
     misled = 0
     losing = sum(1 for _, _, p in WORLDS if not p)
     for name, kw, profits in WORLDS:
@@ -280,7 +280,7 @@ def main() -> int:
     print(f"  floor ${FLOOR_ANNUAL:.2f}/yr = 10x the taker ceiling Gate 4.0 measured")
     print("  NOTHING IS TRADED OR QUOTED.")
 
-    print(f"\n[1/2] Sweeping the open universe, both volume orderings...", flush=True)
+    print("\n[1/2] Sweeping the open universe, both volume orderings...", flush=True)
     markets = open_universe(args.pages)
     census: collections.Counter[str] = collections.Counter()
     rows: list[tuple[float, float, float, float]] = []
@@ -306,7 +306,7 @@ def main() -> int:
     med_ticks = median(ticks)
     at_one_tick = sum(1 for x in ticks if x <= 1.0 + 1e-9)
 
-    print(f"\n[2/2] Tick room and gross capture")
+    print("\n[2/2] Tick room and gross capture")
     print(f"  spread in ticks   p25 {ticks[len(ticks) // 4]:.1f} | median {med_ticks:.1f} | "
           f"p75 {ticks[3 * len(ticks) // 4]:.1f} | max {ticks[-1]:.1f}")
     print(f"  markets quoted at one tick (no room to improve) : {at_one_tick}/{len(rows)} "

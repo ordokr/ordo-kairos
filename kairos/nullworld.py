@@ -39,7 +39,6 @@ from .inference import (
     DEFAULT_ALPHA,
     InferenceError,
     MaxStatisticResult,
-    SuperiorityResult,
     cluster_bootstrap_test,
     iid_bootstrap_test,
     max_statistic_test,
