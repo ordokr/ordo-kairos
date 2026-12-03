@@ -33,7 +33,7 @@ from kairos import net
 from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.inference import weighted_share_ci
-from runners.gatem import GAMMA, PAGE, open_universe
+from kairos.polymarket import GAMMA, PAGE, open_universe
 
 #: Frozen in the registration. Moving a boundary after seeing a result converts the test into a
 #: search over cut points (AXIOMS A8, C7).

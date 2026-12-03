@@ -32,7 +32,8 @@ import time
 from kairos.crossvenue import kalshi_descriptor, polymarket_descriptor
 from kairos.identity import compare_identities
 from kairos.kalshi import fetch_events
-from runners.scanc import ascii_safe, polymarket_universe
+from kairos.polymarket import open_universe
+from runners.scanc import ascii_safe
 
 #: Tokens appearing in more than this fraction of one venue's markets carry no discriminating
 #: power and blow up the candidate lists ("will", "2026", "president"). Dropped from the index only
@@ -61,7 +62,7 @@ def main() -> int:
     print("=" * 96)
     t0 = time.time()
 
-    polys = [d for d in (polymarket_descriptor(m) for m in polymarket_universe(args.pages)) if d]
+    polys = [d for d in (polymarket_descriptor(m) for m in open_universe(args.pages)) if d]
     kalshis = [d for d in (kalshi_descriptor(e, m)
                            for e in fetch_events(args.kalshi_pages)
                            for m in (e.get("markets") or [])) if d]

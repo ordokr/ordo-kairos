@@ -25,7 +25,8 @@ from kairos.persistence import (
     parse_schedule_version, rule_of_three, separation_auc, take_pair, weighted_direction,
     weighted_instability,
 )
-from runners.gatem import open_universe, quote
+from kairos.polymarket import open_universe
+from runners.gatem import quote
 
 #: Pre-committed before the real cohorts were built, and validated on the null worlds below.
 AUC_FLOOR = 0.90

@@ -28,8 +28,9 @@ from statistics import median
 
 from kairos import net
 from kairos.book import fetch_book_result, queue_fills
+from kairos.polymarket import open_universe
 from kairos.rewards import book_score, order_score, q_min, share_of_pool
-from runners.gatem import open_universe, quote
+from runners.gatem import quote
 
 CLOB_MARKET = "https://clob.polymarket.com/markets/"
 

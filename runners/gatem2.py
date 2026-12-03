@@ -33,8 +33,9 @@ from statistics import median
 
 from kairos.book import fetch_book_result, queue_fills
 from kairos.costs import CONSERVATIVE
+from kairos.polymarket import open_universe
 from kairos.rewards import holding_reward, maker_rebate
-from runners.gatem import open_universe, quote
+from runners.gatem import quote
 from runners.gate3 import RETENTION, side_flow_contracts
 
 #: Posted by the venue, variable at its discretion. A subsidy, not an edge.

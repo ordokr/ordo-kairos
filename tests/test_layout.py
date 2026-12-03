@@ -57,7 +57,7 @@ class TestLayout(unittest.TestCase):
             ("gate4", "gated"),                                              # Class C: D.0 -> 4.0
             ("replicate", "gate1"),                                          # Class A: Looks 2-3
             ("gate3", "gatem"), ("gatem2", "gatem"), ("gatem2", "gate3"),    # maker family
-            ("gaten", "gatem"), ("gater", "gatem"), ("gates", "gatem"), ("scanm", "gatem"),
+            ("gater", "gatem"), ("gates", "gatem"), ("scanm", "gatem"),
         }
         edges = set()
         for path in RUNNERS:

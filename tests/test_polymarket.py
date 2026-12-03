@@ -8,8 +8,12 @@ stated end date.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import unittest
+import urllib.error
+from unittest import mock
 
 from kairos import polymarket as pm
 from pathlib import Path
@@ -191,6 +195,62 @@ class TestWindowedRetrieval(unittest.TestCase):
         """2100 is where the API refuses; the last usable page starts at 2000."""
         self.assertEqual(MAX_OFFSET, 2000)
         self.assertLess(MAX_OFFSET, 2100)
+
+
+class TestOpenUniverse(unittest.TestCase):
+    """The one two-ended sweep of the open universe that every scanner shares."""
+
+    def _sweep(self, pages, responses, **kw):
+        """Run ``open_universe`` against canned pages keyed by (ascending, offset)."""
+        urls = []
+
+        def fake(url, **_):
+            urls.append(url)
+            asc = "true" if "ascending=true" in url else "false"
+            offset = int(url.split("offset=")[1].split("&")[0])
+            out = responses.get((asc, offset), [])
+            if isinstance(out, BaseException):
+                raise out
+            return out
+
+        printed = io.StringIO()
+        with mock.patch.object(pm.net, "get_json_retry", fake), \
+             mock.patch.object(pm.time, "sleep", lambda s: None), \
+             contextlib.redirect_stdout(printed):
+            got = pm.open_universe(pages, **kw)
+        return got, urls, printed.getvalue()
+
+    def test_both_orderings_are_swept_and_merged_without_duplicates(self):
+        got, urls, _ = self._sweep(2, {
+            ("false", 0): [{"id": "a"}, {"id": "b"}],
+            ("false", 100): [{"id": "c"}],
+            ("true", 0): [{"id": "c"}, {"id": "d"}],
+        })
+        self.assertEqual([m["id"] for m in got], ["a", "b", "c", "d"])
+        self.assertEqual(len(urls), 4)
+
+    def test_keep_filters_during_the_sweep(self):
+        got, _, _ = self._sweep(1, {
+            ("false", 0): [{"id": "a", "neg": True}, {"id": "b"}],
+            ("true", 0): [{"id": "b", "neg": True}],
+        }, keep=lambda m: bool(m.get("neg")))
+        self.assertEqual([m["id"] for m in got], ["a", "b"],
+                         "a leg refused once may still be kept when the other ordering admits it")
+
+    def test_the_offset_ceiling_is_a_silent_stop(self):
+        gone = urllib.error.HTTPError("u", 422, "past the end", None, None)
+        got, urls, printed = self._sweep(5, {("false", 0): [{"id": "a"}], ("false", 100): gone})
+        self.assertEqual([m["id"] for m in got], ["a"])
+        self.assertEqual(printed, "", "422 is the expected stop, not a fault")
+        self.assertEqual(sum("ascending=false" in u for u in urls), 2, "the sweep stops at 422")
+
+    def test_any_other_failure_is_announced_as_a_partial_universe(self):
+        down = urllib.error.HTTPError("u", 500, "down", None, None)
+        got, _, printed = self._sweep(3, {("false", 0): down, ("true", 0): [{"id": "z"}]})
+        self.assertEqual([m["id"] for m in got], ["z"])
+        self.assertIn("HTTP 500 - partial universe", printed)
+        _, _, printed = self._sweep(1, {("false", 0): TimeoutError("slow")})
+        self.assertIn("network - partial universe", printed)
 
 
 if __name__ == "__main__":

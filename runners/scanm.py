@@ -43,8 +43,8 @@ from statistics import median
 
 from kairos import net
 from kairos.microstructure import bootstrap_ci, contributions, realized_half_spread
-from kairos.polymarket import cache_dir
-from runners.gatem import HORIZONS, interval_verdict, open_universe, quote
+from kairos.polymarket import cache_dir, open_universe
+from runners.gatem import HORIZONS, interval_verdict, quote
 
 CLOB_HISTORY = "https://clob.polymarket.com/prices-history"
 

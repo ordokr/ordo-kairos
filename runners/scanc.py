@@ -27,11 +27,9 @@ import argparse
 import collections
 import statistics
 import time
-import urllib.error
 from dataclasses import replace
 from pathlib import Path
 
-from kairos import net
 from kairos.book import fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.crossvenue import (
@@ -45,9 +43,7 @@ from kairos.crossvenue import (
 from kairos.identity import compare_identities
 from kairos.kalshi import KALSHI_FEES, fetch_books, fetch_events
 from kairos.legset import break_even_failure_rate, residual_failure_bound
-
-GAMMA = "https://gamma-api.polymarket.com/markets"
-PAGE = 100
+from kairos.polymarket import open_universe
 
 #: Registered stopping rule: below this many verified pairs the verdict is WITHHELD as underpowered.
 MIN_VERIFIED_PAIRS = 200
@@ -65,37 +61,6 @@ def ascii_safe(text: str) -> str:
     first near-miss report did on a combining diaeresis. Reporting is not the place to fail.
     """
     return (text or "").encode("ascii", "replace").decode("ascii")
-
-
-def polymarket_universe(pages: int) -> list[dict]:
-    """Sweep the open universe from **both ends of the volume distribution**, deduped.
-
-    Same shape as ``scanb.py`` and for the same measured reason: a null taken only from the
-    high-volume head is weakest exactly where surviving mispricing is most expected.
-    """
-    seen: set[str] = set()
-    out: list[dict] = []
-    for ascending in ("false", "true"):
-        for i in range(pages):
-            try:
-                batch = net.get_json_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
-                                   f"&order=volumeNum&ascending={ascending}")
-            except urllib.error.HTTPError as e:
-                if e.code != 422:  # 422 is the offset ceiling: the expected stop, not a fault
-                    print(f"      page {i} ({ascending}): HTTP {e.code} - partial universe")
-                break
-            except (urllib.error.URLError, TimeoutError, OSError):
-                print(f"      page {i} ({ascending}): network - partial universe")
-                break
-            if not isinstance(batch, list) or not batch:
-                break
-            for m in batch:
-                mid = str(m.get("id") or "")
-                if mid and mid not in seen:
-                    seen.add(mid)
-                    out.append(m)
-            time.sleep(0.12)
-    return out
 
 
 
@@ -245,7 +210,7 @@ def main() -> int:
           f"(coeff {KALSHI_FEES.taker_coeff}) - {KALSHI_FEES.note}")
 
     print("\n[1/4] Pulling both venues...", flush=True)
-    polys = [d for d in (polymarket_descriptor(m) for m in polymarket_universe(args.pages)) if d]
+    polys = [d for d in (polymarket_descriptor(m) for m in open_universe(args.pages)) if d]
     events = fetch_events(args.kalshi_pages)
     kalshis = [d for d in (kalshi_descriptor(e, m) for e in events for m in (e.get("markets") or []))
                if d]

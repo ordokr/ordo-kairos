@@ -41,7 +41,8 @@ from statistics import median
 
 from kairos.book import fetch_book_result, queue_fills
 from kairos.costs import CONSERVATIVE
-from runners.gatem import open_universe, quote
+from kairos.polymarket import open_universe
+from runners.gatem import quote
 
 #: Measured by `scanm.py` on 237 markets and 276,421 pooled observations: R(60) = +0.00039 against a
 #: median quoted half-spread of +0.01000. Carried as a **ratio** because it is the transferable

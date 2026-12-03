@@ -496,9 +496,28 @@ class TestPass15OpenItemsStayClosed(unittest.TestCase):
         self.assertTrue(kairos.is_gate_condition)
 
     def test_discovery_sweeps_both_ends_of_the_volume_distribution(self):
-        """A head-only null is weakest exactly where the literature expects an edge."""
-        src = (RUNNERS / "scanb.py").read_text(encoding="utf-8")
-        self.assertIn('for ascending in ("false", "true")', src)
+        """A head-only null is weakest exactly where the literature expects an edge.
+
+        Held on behaviour, not on a line. This used to assert a ``for ascending in`` loop in
+        ``scanb.py`` while two other runners carried their own copies of it, so a regression in
+        either copy passed. There is now one sweep; it must request both orderings, and no runner
+        may rebuild its own.
+        """
+        urls: list[str] = []
+
+        def fake(url, **_):
+            urls.append(url)
+            return []
+
+        with mock.patch.object(pm.net, "get_json_retry", fake), \
+             mock.patch.object(pm.time, "sleep", lambda s: None):
+            pm.open_universe(3)
+        self.assertTrue(any("order=volumeNum&ascending=false" in u for u in urls), urls)
+        self.assertTrue(any("order=volumeNum&ascending=true" in u for u in urls), urls)
+        rebuilt = [p.name for p in RUNNERS.glob("*.py")
+                   if "order=volumeNum" in p.read_text(encoding="utf-8")]
+        self.assertEqual(rebuilt, [], "a runner sweeps the universe itself instead of sharing")
+        self.assertIn("open_universe(", (RUNNERS / "scanb.py").read_text(encoding="utf-8"))
 
 
 class TestPass16SilentOpenItems(unittest.TestCase):

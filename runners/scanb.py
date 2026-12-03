@@ -33,9 +33,7 @@ import argparse
 import collections
 import json
 import time
-import urllib.error
 
-from kairos import net
 from kairos.book import cost_to_buy, fetch_book_result
 from kairos.costs import CONSERVATIVE
 from kairos.legset import (
@@ -44,9 +42,8 @@ from kairos.legset import (
     residual_failure_bound,
     verify_leg_set,
 )
+from kairos.polymarket import open_universe
 
-GAMMA = "https://gamma-api.polymarket.com/markets"
-PAGE = 100
 
 #: Contracts per leg the edge must survive. Gate B's MIN_FILL, now enforced against a real book.
 TARGET_SIZE = 25.0
@@ -68,42 +65,12 @@ def days_until(iso: str | None) -> float | None:
 
 
 def open_neg_risk_markets(pages: int) -> list[dict]:
-    """Sweep the open universe from **both ends of the volume distribution**, deduped.
+    """The open negRisk legs Class B can price: the shared two-ended sweep, filtered.
 
-    The first scan pulled only ``volumeNum`` descending, which is the high-attention head — and
-    Sethi & Kline and Abínzano et al. both locate surviving mispricing in *low*-attention contracts.
-    A null measured only on the head is therefore weakest exactly where an edge is most expected, so
-    the ordering is swept in both directions.
-
-    ``offset`` caps at 2100 on open markets too (HTTP 422 beyond), so this is the whole universe
-    offset pagination can reach, not a sample of it.
+    :func:`kairos.polymarket.open_universe` sweeps both ends of the volume distribution, because a
+    null measured only on the high-attention head is weakest exactly where an edge is most expected.
     """
-    seen: set[str] = set()
-    out: list[dict] = []
-    for ascending in ("false", "true"):
-        for i in range(pages):
-            try:
-                batch = net.get_json_retry(
-                    f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
-                    f"&order=volumeNum&ascending={ascending}"
-                )
-            except urllib.error.HTTPError as e:
-                if e.code == 422:  # past the offset ceiling: the expected stop, not a fault
-                    break
-                print(f"  page {i} ({ascending}): HTTP {e.code} - partial universe", flush=True)
-                break
-            except (urllib.error.URLError, TimeoutError, OSError):
-                print(f"  page {i} ({ascending}): network - partial universe", flush=True)
-                break
-            if not isinstance(batch, list) or not batch:
-                break
-            for m in batch:
-                mid = str(m.get("id") or "")
-                if mid and mid not in seen and m.get("negRiskMarketID") and m.get("clobTokenIds"):
-                    seen.add(mid)
-                    out.append(m)
-            time.sleep(0.12)
-    return out
+    return open_universe(pages, keep=lambda m: bool(m.get("negRiskMarketID") and m.get("clobTokenIds")))
 
 
 def main() -> int:

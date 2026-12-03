@@ -38,6 +38,7 @@ __all__ = [
     "admit",
     "resolution_of",
     "cache_dir",
+    "open_universe",
     "fetch_resolved_markets",
     "fetch_history",
     "build_dataset",
@@ -262,6 +263,46 @@ def cache_dir() -> Path:
             )
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+def open_universe(pages: int, *, keep: Callable[[dict], bool] | None = None) -> list[dict]:
+    """Every open market offset pagination reaches, swept from **both ends** of the volume ordering.
+
+    The first scan pulled only ``volumeNum`` descending, which is the high-attention head - and
+    Sethi & Kline and Abínzano et al. both locate surviving mispricing in *low*-attention contracts.
+    A null measured only on the head is weakest exactly where an edge is most expected, so the
+    ordering is swept in both directions and deduplicated by market id.
+
+    ``offset`` caps at 2100 on open markets too (HTTP 422 beyond), so ``pages=21`` is the whole
+    universe offset pagination can reach, not a sample of it. 422 is the expected stop and is
+    silent; any other failure ends that direction's sweep with a printed ``partial universe``.
+
+    ``keep`` filters during the sweep (Class B keeps only negRisk legs with tokens). This is the
+    one implementation; three runners used to carry their own copy of the loop.
+    """
+    seen: set[str] = set()
+    out: list[dict] = []
+    for ascending in ("false", "true"):
+        for i in range(pages):
+            try:
+                batch = net.get_json_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
+                                           f"&order=volumeNum&ascending={ascending}")
+            except urllib.error.HTTPError as e:
+                if e.code != 422:
+                    print(f"  page {i} ({ascending}): HTTP {e.code} - partial universe", flush=True)
+                break
+            except (urllib.error.URLError, TimeoutError, OSError):
+                print(f"  page {i} ({ascending}): network - partial universe", flush=True)
+                break
+            if not isinstance(batch, list) or not batch:
+                break
+            for m in batch:
+                mid = str(m.get("id") or "")
+                if mid and mid not in seen and (keep is None or keep(m)):
+                    seen.add(mid)
+                    out.append(m)
+            time.sleep(0.12)
+    return out
 
 
 def fetch_resolved_markets(pages: int, *, pause: float = 0.15) -> list[dict]:

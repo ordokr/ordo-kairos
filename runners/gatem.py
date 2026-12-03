@@ -30,16 +30,11 @@ from __future__ import annotations
 import argparse
 import collections
 import random
-import time
-import urllib.error
 from datetime import datetime, timezone
 from statistics import median
 
-from kairos import net
 from kairos.costs import CONSERVATIVE
-
-GAMMA = "https://gamma-api.polymarket.com/markets"
-PAGE = 100
+from kairos.polymarket import open_universe
 
 #: Registered floor: ten times the taker ceiling Gate 4.0 measured ($10.47/yr). Absolute and
 #: internally sourced, never a rate -- CORRECTIONS.md Pass 27.1. Below 10x, a structural change has
@@ -56,39 +51,6 @@ def days_since(iso: str | None) -> float | None:
     except ValueError:
         return None
     return max(1.0, (datetime.now(timezone.utc) - start).total_seconds() / 86400.0)
-
-
-def open_universe(pages: int) -> list[dict]:
-    """Sweep the open universe from both ends of the volume distribution, deduped.
-
-    The same construction ``scanb.py`` uses and for the same reason: a measurement taken only on the
-    high-attention head is weakest exactly where the literature locates surviving mispricing.
-    ``offset`` caps at 2100 (HTTP 422 beyond), so this is the universe offset pagination reaches.
-    """
-    seen: set[str] = set()
-    out: list[dict] = []
-    for ascending in ("false", "true"):
-        for i in range(pages):
-            try:
-                batch = net.get_json_retry(f"{GAMMA}?closed=false&limit={PAGE}&offset={i * PAGE}"
-                                   f"&order=volumeNum&ascending={ascending}")
-            except urllib.error.HTTPError as e:
-                if e.code == 422:
-                    break
-                print(f"  page {i} ({ascending}): HTTP {e.code} - partial universe", flush=True)
-                break
-            except (urllib.error.URLError, TimeoutError, OSError):
-                print(f"  page {i} ({ascending}): network - partial universe", flush=True)
-                break
-            if not isinstance(batch, list) or not batch:
-                break
-            for m in batch:
-                mid = str(m.get("id") or "")
-                if mid and mid not in seen:
-                    seen.add(mid)
-                    out.append(m)
-            time.sleep(0.12)
-    return out
 
 
 def quote(m: dict) -> tuple[float, float, float, float] | str:
