@@ -11,9 +11,6 @@ from __future__ import annotations
 import unittest
 
 from kairos.book import (
-    Book,
-    Fill,
-    Level,
     cost_to_buy,
     parse_book,
     proceeds_from_sell,

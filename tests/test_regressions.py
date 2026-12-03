@@ -24,6 +24,7 @@ from kairos.nullworld import POWER_FLOOR, inject_banded_signal, stratify_by_pric
 from kairos.validity import assess
 
 ROOT = Path(__file__).resolve().parent.parent
+RUNNERS = ROOT / "runners"
 
 
 class TestPass4G02VerdictNeedsAValidityPrecondition(unittest.TestCase):
@@ -62,7 +63,7 @@ class TestPass9SwallowedErrorsBecomeFacts(unittest.TestCase):
     """
 
     def test_a_failed_window_reports_the_failure_rather_than_looking_empty(self):
-        with mock.patch.object(pm, "_get_retry",
+        with mock.patch.object(pm.net, "get_json_retry",
                                side_effect=urllib.error.HTTPError("u", 500, "e", None, None)), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: Path(self.tmp)):
@@ -71,7 +72,7 @@ class TestPass9SwallowedErrorsBecomeFacts(unittest.TestCase):
         self.assertTrue(failed, "a 500 must be reported as a failed offset, not as an empty window")
 
     def test_a_genuinely_empty_window_reports_no_failures(self):
-        with mock.patch.object(pm, "_get_retry", return_value=[]), \
+        with mock.patch.object(pm.net, "get_json_retry", return_value=[]), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: Path(self.tmp)):
             markets, failed = pm.fetch_window("2025-01-01", "2025-04-01")
@@ -108,7 +109,7 @@ class TestPass10FailedFetchesAreNeverCached(unittest.TestCase):
         return list((self.tmp / "history").glob("*.json"))
 
     def test_a_failed_fetch_writes_nothing(self):
-        with mock.patch.object(pm, "_get_retry",
+        with mock.patch.object(pm.net, "get_json_retry",
                                side_effect=urllib.error.URLError("down")), \
              mock.patch.object(pm, "cache_dir", lambda: self.tmp):
             self.assertEqual(pm.fetch_history("tok"), [])
@@ -116,7 +117,7 @@ class TestPass10FailedFetchesAreNeverCached(unittest.TestCase):
                              "a failure must not be cached - the next run has to retry")
 
     def test_a_successful_empty_fetch_is_cached_because_it_is_a_measurement(self):
-        with mock.patch.object(pm, "_get_retry", return_value={"history": []}), \
+        with mock.patch.object(pm.net, "get_json_retry", return_value={"history": []}), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: self.tmp):
             self.assertEqual(pm.fetch_history("tok"), [])
@@ -127,13 +128,13 @@ class TestPass10FailedFetchesAreNeverCached(unittest.TestCase):
     def test_a_retry_that_recovers_is_cached_normally(self):
         calls = {"n": 0}
 
-        def flaky(url, timeout=40):
+        def flaky(url, **_):
             calls["n"] += 1
             if calls["n"] < 2:
                 raise urllib.error.HTTPError(url, 500, "e", None, None)
             return {"history": [{"t": 1, "p": 0.5}]}
 
-        with mock.patch.object(pm, "_get", flaky), \
+        with mock.patch.object(pm.net, "get_json", flaky), \
              mock.patch.object(pm.time, "sleep", lambda s: None), \
              mock.patch.object(pm, "cache_dir", lambda: self.tmp):
             self.assertEqual(len(pm.fetch_history("tok")), 1)
@@ -168,7 +169,6 @@ class TestPass8ApparatusCeilingsAreNotDataCeilings(unittest.TestCase):
 
     def test_the_pagination_ceiling_is_named_and_documented_as_an_api_limit(self):
         self.assertEqual(pm.MAX_OFFSET, 2000)
-        doc = pm.__doc__ or ""
         src = (ROOT / "kairos" / "polymarket.py").read_text(encoding="utf-8")
         self.assertIn("26,143", src,
                       "the windowed reach must stay recorded next to the offset ceiling, so the "
@@ -188,7 +188,9 @@ class TestPass5CensusApparatusBugs(unittest.TestCase):
 
     def test_requests_carry_a_browser_user_agent(self):
         """The 403: the CLOB host rejects urllib's default agent and accepts a browser one."""
-        ua = pm.HEADERS.get("User-Agent", "")
+        from kairos import net
+
+        ua = net.HEADERS.get("User-Agent", "")
         self.assertTrue(ua and "python" not in ua.lower(),
                         f"default urllib agent gets 403 from this host; got {ua!r}")
 
@@ -223,14 +225,14 @@ class TestPass6SignificanceWithoutMateriality(unittest.TestCase):
 
     def test_every_verdict_runner_declares_a_materiality_floor(self):
         for script in ("gate1.py", "gate2.py", "replicate.py"):
-            src = (ROOT / script).read_text(encoding="utf-8")
+            src = (RUNNERS / script).read_text(encoding="utf-8")
             self.assertIn("MIN_RELATIVE_GAIN", src,
                           f"{script} renders a verdict without a materiality floor")
 
     def test_the_floor_is_a_real_threshold_in_each_runner(self):
         import importlib
         for mod in ("gate1", "gate2", "replicate"):
-            m = importlib.import_module(mod)
+            m = importlib.import_module(f"runners.{mod}")
             self.assertGreater(getattr(m, "MIN_RELATIVE_GAIN"), 0.0, mod)
 
 
@@ -379,7 +381,7 @@ class TestPass13ExhaustivenessConstantsAreMeasuredNotTyped(unittest.TestCase):
     """
 
     def test_the_constants_have_a_reproducible_generator(self):
-        script = ROOT / "exhaustiveness.py"
+        script = RUNNERS / "exhaustiveness.py"
         self.assertTrue(script.is_file(), "the measurement must be re-runnable, not an ad-hoc probe")
         src = (ROOT / "kairos" / "legset.py").read_text(encoding="utf-8")
         self.assertIn("exhaustiveness.py", src,
@@ -387,7 +389,7 @@ class TestPass13ExhaustivenessConstantsAreMeasuredNotTyped(unittest.TestCase):
 
     def test_the_generator_checks_the_survivorship_channel(self):
         """A voided group would be dropped by a clean-resolution filter, hiding real failures."""
-        src = (ROOT / "exhaustiveness.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "exhaustiveness.py").read_text(encoding="utf-8")
         self.assertIn("voided", src)
 
     def test_the_bound_never_reaches_zero_however_large_the_sample(self):
@@ -442,14 +444,14 @@ class TestPass14BookApparatus(unittest.TestCase):
             self.assertIn(reason, src, "each failure mode must be nameable, not merged")
 
     def test_the_scanner_separates_thin_from_unfetchable(self):
-        src = (ROOT / "scanb.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "scanb.py").read_text(encoding="utf-8")
         self.assertIn("book_too_thin_at_size", src)
         self.assertIn("unfetchable", src)
         self.assertIn("group_has_untradeable_legs", src)
 
     def test_the_untradeable_predictor_is_active_not_the_obvious_flags(self):
         """enableOrderBook and acceptingOrders were True on every 404 leg; only `active` tracked."""
-        src = (ROOT / "scanb.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "scanb.py").read_text(encoding="utf-8")
         self.assertIn('m.get("active")', src,
                       "the scanner must filter on `active`, the only measured predictor")
 
@@ -493,9 +495,28 @@ class TestPass15OpenItemsStayClosed(unittest.TestCase):
         self.assertTrue(kairos.is_gate_condition)
 
     def test_discovery_sweeps_both_ends_of_the_volume_distribution(self):
-        """A head-only null is weakest exactly where the literature expects an edge."""
-        src = (ROOT / "scanb.py").read_text(encoding="utf-8")
-        self.assertIn('for ascending in ("false", "true")', src)
+        """A head-only null is weakest exactly where the literature expects an edge.
+
+        Held on behaviour, not on a line. This used to assert a ``for ascending in`` loop in
+        ``scanb.py`` while two other runners carried their own copies of it, so a regression in
+        either copy passed. There is now one sweep; it must request both orderings, and no runner
+        may rebuild its own.
+        """
+        urls: list[str] = []
+
+        def fake(url, **_):
+            urls.append(url)
+            return []
+
+        with mock.patch.object(pm.net, "get_json_retry", fake), \
+             mock.patch.object(pm.time, "sleep", lambda s: None):
+            pm.open_universe(3)
+        self.assertTrue(any("order=volumeNum&ascending=false" in u for u in urls), urls)
+        self.assertTrue(any("order=volumeNum&ascending=true" in u for u in urls), urls)
+        rebuilt = [p.name for p in RUNNERS.glob("*.py")
+                   if "order=volumeNum" in p.read_text(encoding="utf-8")]
+        self.assertEqual(rebuilt, [], "a runner sweeps the universe itself instead of sharing")
+        self.assertIn("open_universe(", (RUNNERS / "scanb.py").read_text(encoding="utf-8"))
 
 
 class TestPass16SilentOpenItems(unittest.TestCase):
@@ -596,7 +617,7 @@ class TestPass17GateCRegistration(unittest.TestCase):
         self.assertNotEqual(not_run, run,
                             "the protocol must say exactly one of MEASUREMENT RUN / MEASUREMENT "
                             "NOT RUN; both or neither means the status cannot be read")
-        self.assertEqual((ROOT / "scanc.py").exists(), run,
+        self.assertEqual((RUNNERS / "scanc.py").exists(), run,
                          "the protocol's status and the runner on disk disagree")
 
 
@@ -633,7 +654,7 @@ class TestPass18GateCRun(unittest.TestCase):
 
     def test_the_gate_counts_refusal_reasons_not_only_refusals(self):
         """G10. The reason column is what exposed 18.2; a rate column could not."""
-        source = (ROOT / "gatec.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "gatec.py").read_text(encoding="utf-8")
         self.assertIn("refusal_counts", source)
         self.assertIn("principal refusal", source,
                       "the gate's table must report WHY each world was refused (AXIOMS G10)")
@@ -685,7 +706,7 @@ class TestPass19CrossVenueMeasurement(unittest.TestCase):
 
     def test_the_provisional_pairs_are_counted_and_not_priced(self):
         """Knowing the answer before the gate is how Look 1 spent its alpha."""
-        source = (ROOT / "scanc.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "scanc.py").read_text(encoding="utf-8")
         self.assertIn("provisional", source)
         self.assertIn("left unpriced", source)
         priced = source.split("[4/4]")[1] if "[4/4]" in source else source
@@ -756,14 +777,14 @@ class TestPass21VenueBranchExhausted(unittest.TestCase):
 
     def test_the_three_requirements_are_stated_where_a_venue_is_rejected(self):
         """A rejected venue must stay rejected for a stated reason, not a vague one (C9a)."""
-        source = (ROOT / "venues.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "venues.py").read_text(encoding="utf-8")
         for requirement in ("Resolution rules", "determination instant", "Order-book depth"):
             self.assertIn(requirement, source)
 
     def test_the_probe_precedes_the_adapter(self):
         """Building an adapter and then finding the venue publishes no rules is the same error as
         scanning before gating."""
-        source = (ROOT / "venues.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "venues.py").read_text(encoding="utf-8")
         self.assertIn("feasibility probe before an adapter", source)
         for gone in ("predictit_descriptor", "smarkets_descriptor"):
             self.assertNotIn(gone, (ROOT / "kairos" / "crossvenue.py").read_text(encoding="utf-8"),
@@ -800,7 +821,7 @@ class TestPass22RecallIsTheBindingConstraint(unittest.TestCase):
     def test_the_recall_probe_selects_candidates_the_matcher_cannot_influence(self):
         """A gold set screened by the instrument under test measures the instrument against
         itself - which is exactly the defect it exists to detect."""
-        source = (ROOT / "recall.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "recall.py").read_text(encoding="utf-8")
         self.assertIn("took no part in selection", source.lower())
         selection = source.split("scored.sort")[0]
         self.assertNotIn("verdict.paired", selection,
@@ -853,7 +874,7 @@ class TestPass23AlignmentTable(unittest.TestCase):
 
     def test_the_table_was_adjudicated_before_prices(self):
         """The one protection that matters, and it is a property of the program, not a promise."""
-        source = (ROOT / "align.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "align.py").read_text(encoding="utf-8")
         self.assertIn("Fetches no prices", source)
         for pricing in ("cost_to_buy", "fetch_book_result", "best_direction"):
             self.assertNotIn(f"from kairos.book import {pricing}", source)
@@ -861,7 +882,7 @@ class TestPass23AlignmentTable(unittest.TestCase):
 
     def test_the_measurement_reports_fee_sensitivity(self):
         """A negative median must say whether its sign turns on an unverified fee schedule."""
-        source = (ROOT / "scanc.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "scanc.py").read_text(encoding="utf-8")
         self.assertIn("FEE SENSITIVITY", source)
         self.assertIn("zero_fee", source)
 
@@ -871,7 +892,7 @@ class TestPass24AlignmentGuards(unittest.TestCase):
 
     def test_subject_containment_rejects_a_different_organisation(self):
         """BRICS paired with OPEC and claimed a +0.169 edge."""
-        import adjudicate
+        from runners import adjudicate
 
         self.assertTrue(adjudicate.tokens("Will another country leave OPEC in 2026?")
                         - adjudicate.tokens("Will a country leave BRICS in 2026?"),
@@ -879,7 +900,7 @@ class TestPass24AlignmentGuards(unittest.TestCase):
 
     def test_subject_containment_rejects_a_different_person(self):
         """Trump paired with Gianni Infantino and claimed a +0.106 edge."""
-        import adjudicate
+        from runners import adjudicate
 
         absent = (adjudicate.tokens("Gianni Infantino out as President of FIFA in 2026")
                   - adjudicate.tokens("Trump out as President by September 30?"))
@@ -887,7 +908,7 @@ class TestPass24AlignmentGuards(unittest.TestCase):
 
     def test_a_group_whose_outcomes_cannot_be_checked_is_refused_whole(self):
         """'R Senate, D House' against 'R-House, D-Senate' is an inversion in single letters."""
-        import adjudicate
+        from runners import adjudicate
 
         self.assertIn("2026 Midterms: Congress Balance of Power?", adjudicate.UNVERIFIABLE)
         self.assertEqual(adjudicate.tokens("R Senate, D House"),
@@ -897,7 +918,7 @@ class TestPass24AlignmentGuards(unittest.TestCase):
     def test_every_aligned_pair_passes_both_guards(self):
         import json
 
-        import adjudicate
+        from runners import adjudicate
 
         table = json.loads((ROOT / "docs" / "ALIGNMENT.json").read_text(encoding="utf-8"))
         for pair in table["pairs"]:
@@ -910,7 +931,7 @@ class TestPass24AlignmentGuards(unittest.TestCase):
 
     def test_the_runner_can_announce_a_pass_not_only_a_withhold(self):
         """A runner that structurally cannot report success is not a measurement."""
-        source = (ROOT / "scanc.py").read_text(encoding="utf-8")
+        source = (RUNNERS / "scanc.py").read_text(encoding="utf-8")
         block = source.split("def run_alignment")[1]
         self.assertIn("TERMINAL branch applies", block)
         self.assertIn("CLEARS both venues", block)
@@ -933,8 +954,14 @@ class TestPass25ClassCRegistration(unittest.TestCase):
         ``scand.py`` is still governed: **Gate D.0 licenses Gate D at most, never the measurement**,
         and Gate D has not been run. A convergence pipeline standing here before its null gate is
         the A7 violation the whole protocol is built to prevent.
+
+        Searched for anywhere in the tree, not at one path: an absence check pinned to a directory
+        passes vacuously the moment files are kept somewhere else, which is how the runners'
+        move to ``runners/`` would otherwise have retired it.
         """
-        self.assertFalse((ROOT / "scand.py").exists(),
+        found = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob("scand.py")
+                 if not p.relative_to(ROOT).as_posix().startswith(".")]
+        self.assertEqual(found, [],
                          "scand.py exists but Gate D (the convergence null gate) has not passed")
 
     def test_the_dead_on_arrival_check_precedes_the_build(self):
@@ -984,7 +1011,7 @@ class TestPass26RegisteredExclusionsMustBeEnforcedOrReported(unittest.TestCase):
                          "a caller cannot apply the exclusion it cannot see")
 
     def test_the_gate_d0_runner_applies_the_band_and_reports_the_disagreement(self):
-        src = (ROOT / "gated.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gated.py").read_text(encoding="utf-8")
         self.assertIn("price_in_band", src, "gated.py renders a verdict without the exclusion")
         self.assertIn("THE TWO DISAGREE", src,
                       "gated.py must surface a banded/unbanded split rather than pick one")
@@ -997,7 +1024,7 @@ class TestPass26RegisteredExclusionsMustBeEnforcedOrReported(unittest.TestCase):
         that produced them — so this fails and forces the record to be updated with the re-run.
         """
         for scanner in ("scanb.py", "scanc.py"):
-            self.assertNotIn("price_in_band", (ROOT / scanner).read_text(encoding="utf-8"),
+            self.assertNotIn("price_in_band", (RUNNERS / scanner).read_text(encoding="utf-8"),
                              f"{scanner} now enforces the longshot band, but CORRECTIONS.md Pass "
                              f"26.1 still records that it does not - update the record and say "
                              f"whether the recorded null was re-measured")
@@ -1029,7 +1056,7 @@ class TestPass27ARateHurdleCannotMeasureAScaleConstraint(unittest.TestCase):
 
     def test_a_capacity_runner_reports_an_absolute_magnitude_not_only_a_rate(self):
         """A verdict about whether something is a business must be stated in dollars."""
-        src = (ROOT / "gate4.py").read_text(encoding="utf-8").lower()
+        src = (RUNNERS / "gate4.py").read_text(encoding="utf-8").lower()
         self.assertIn("deployable capital", src,
                       "gate4.py must report the absolute capital the universe can absorb")
         self.assertIn("necessary, never sufficient", src,
@@ -1061,7 +1088,7 @@ class TestPass28ADecisionRuleMustStateItsWeighting(unittest.TestCase):
 
     def test_an_unweighted_median_can_say_room_while_the_flow_says_stuck(self):
         """The defect as a property: it survives a rewrite of the specific statistic."""
-        import gatem
+        from runners import gatem
 
         # Wide spreads in markets nobody trades; the flow is in one-tick markets. This is the
         # measured shape -- 37.2% of markets at one tick carrying 77.4% of the volume.
@@ -1079,7 +1106,7 @@ class TestPass28ADecisionRuleMustStateItsWeighting(unittest.TestCase):
                            "and essentially all of the money is where it does not")
 
     def test_the_runner_reports_the_flow_weighted_reading_beside_the_registered_one(self):
-        src = (ROOT / "gatem.py").read_text(encoding="utf-8").lower()
+        src = (RUNNERS / "gatem.py").read_text(encoding="utf-8").lower()
         self.assertIn("share of flow", src,
                       "gatem.py must report the flow-weighted statistic, not only the median")
 
@@ -1102,7 +1129,7 @@ class TestPass29NullWorldsMustMatchTheRegimeTheyValidate(unittest.TestCase):
     """
 
     def test_the_estimator_still_separates_the_worlds_at_the_measured_staleness(self):
-        import gatem
+        from runners import gatem
         from kairos.microstructure import realized_half_spread
 
         common = dict(half_spread=0.01, vol=0.0, drift=0.0, stale=0.957)
@@ -1115,7 +1142,7 @@ class TestPass29NullWorldsMustMatchTheRegimeTheyValidate(unittest.TestCase):
 
     def test_the_stale_worlds_are_in_the_gated_set_not_just_available(self):
         """A world that exists but is never run validates nothing."""
-        import gatem
+        from runners import gatem
 
         names = [name for name, _, _ in gatem.WORLDS]
         self.assertTrue(any("STALE" in n for n in names),
@@ -1125,7 +1152,7 @@ class TestPass29NullWorldsMustMatchTheRegimeTheyValidate(unittest.TestCase):
 
     def test_the_measurement_states_that_its_bias_flatters_the_maker(self):
         """The direction of the known bias decides which verdict deserves suspicion."""
-        src = (ROOT / "scanm.py").read_text(encoding="utf-8").lower()
+        src = (RUNNERS / "scanm.py").read_text(encoding="utf-8").lower()
         self.assertIn("flatters the maker", src)
 
 
@@ -1150,14 +1177,14 @@ class TestPass30QueuePositionCannotBeatPriority(unittest.TestCase):
 
     def test_the_runner_reports_a_size_curve_rather_than_one_size(self):
         """C11: the registration froze no size, so no single point may stand as the verdict."""
-        import gate3
+        from runners import gate3
 
         self.assertGreaterEqual(len(gate3.SIZES), 3, "a design variable is not held at one value")
-        self.assertIn("SIZES", (ROOT / "gate3.py").read_text(encoding="utf-8"))
+        self.assertIn("SIZES", (RUNNERS / "gate3.py").read_text(encoding="utf-8"))
 
     def test_the_retention_it_multiplies_is_sourced_from_the_measurement(self):
         """A constant that decides a verdict must trace to a run, not to a guess."""
-        import gate3
+        from runners import gate3
 
         self.assertAlmostEqual(gate3.RETENTION, 0.00039 / 0.01000, places=12)
         self.assertLess(gate3.RETENTION, 0.05, "3.9% of the quoted half-spread, per scanm.py")
@@ -1181,14 +1208,14 @@ class TestPass31AnOptimumWhereTheMeasuredThingPaysNothing(unittest.TestCase):
 
     def test_the_runner_reports_both_accountings_rather_than_picking_one(self):
         """Pass 31.2: the frozen rule double-counts, so neither reading may stand alone."""
-        src = (ROOT / "gater.py").read_text(encoding="utf-8").lower()
+        src = (RUNNERS / "gater.py").read_text(encoding="utf-8").lower()
         self.assertIn("registered", src)
         self.assertIn("consistent", src)
         self.assertIn("retention", src, "the Gate-M-consistent per-fill P&L must be present")
 
     def test_a_pool_nobody_can_qualify_for_is_counted_separately(self):
         """AXIOMS G5: a zero-max-spread pool is a real finding, not a market with no pool."""
-        src = (ROOT / "gater.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gater.py").read_text(encoding="utf-8")
         self.assertIn("pool_with_zero_max_spread", src)
         self.assertIn("no_reward_pool", src)
 
@@ -1244,7 +1271,7 @@ class TestPass33ARateTableInProseCannotBeChecked(unittest.TestCase):
     runner reads each market's live `feeSchedule`. Keeping it that way is the guard."""
 
     def test_the_runner_reads_the_schedule_from_the_market(self):
-        src = (ROOT / "gatem2.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gatem2.py").read_text(encoding="utf-8")
         self.assertIn('m.get("feeSchedule")', src)
         self.assertIn('fs["rate"]', src)
         self.assertIn('fs["rebateRate"]', src)
@@ -1252,7 +1279,7 @@ class TestPass33ARateTableInProseCannotBeChecked(unittest.TestCase):
     def test_a_fee_free_market_yields_no_rebate_rather_than_a_default_one(self):
         """Geopolitics is fee-free: no fee paid means no rebate pool to share. Excluded by
         arithmetic, not by choice (AXIOMS G5 — a refusal is not a measurement of zero)."""
-        import gatem2
+        from runners import gatem2
 
         self.assertEqual(
             gatem2.fee_terms({"feesEnabled": True,
@@ -1276,7 +1303,7 @@ class TestPass33ASubsidyMustPayForTheCapitalItRequires(unittest.TestCase):
     def test_holding_rewards_do_not_clear_the_capital_hurdle_they_are_paid_on(self):
         from kairos.costs import CONSERVATIVE
         from kairos.rewards import holding_reward
-        import gatem2
+        from runners import gatem2
 
         capital = 390_000.0
         earned = holding_reward(capital, gatem2.HOLDING_RATE, 365.0)
@@ -1287,7 +1314,7 @@ class TestPass33ASubsidyMustPayForTheCapitalItRequires(unittest.TestCase):
             holding_reward(capital, CONSERVATIVE.settlement_wedge_annual, 365.0), cost, places=6)
 
     def test_the_runner_charges_capital_and_reports_a_net(self):
-        src = (ROOT / "gatem2.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gatem2.py").read_text(encoding="utf-8")
         self.assertIn("cap_cost", src)
         self.assertIn("settlement_wedge_annual", src)
         self.assertIn("net = sp + rb + hold - cap_cost", src,
@@ -1309,7 +1336,7 @@ class TestPass34ARunnerMustImplementItsOwnRegisteredRule(unittest.TestCase):
     runner tested `if not pairs:` and reported NOT REFUTED on one. Pass 33.5 one gate later."""
 
     def test_the_pair_minimum_is_a_named_constant_compared_with_less_than(self):
-        src = (ROOT / "gates.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gates.py").read_text(encoding="utf-8")
         self.assertIn("MIN_PAIRS = 2", src)
         self.assertIn("len(pairs) < MIN_PAIRS", src)
         self.assertNotIn("if not pairs:", src,
@@ -1318,7 +1345,7 @@ class TestPass34ARunnerMustImplementItsOwnRegisteredRule(unittest.TestCase):
     def test_tradeability_filters_are_absent_from_the_cohort_sweep(self):
         """Pass 34.3: band and tick-room filters select on recency and would manufacture
         the separation the gate is trying to detect."""
-        src = (ROOT / "gates.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gates.py").read_text(encoding="utf-8")
         sweep = src.split("[2/4]")[1].split("[3/4]")[0]
         self.assertNotIn("price_in_band", sweep)
         self.assertNotIn("no_tick_room", sweep)
@@ -1338,7 +1365,7 @@ class TestPass34AHazardBoundMayNotAssumeIndependence(unittest.TestCase):
         self.assertGreater(programme, 0.90, "14 months of observation bounds almost nothing")
 
     def test_the_runner_lets_the_programme_level_count_govern(self):
-        src = (ROOT / "gates.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gates.py").read_text(encoding="utf-8")
         self.assertIn("GOVERNING", src)
         self.assertIn("prog_months", src)
 
@@ -1376,20 +1403,20 @@ class TestPass35ADesignVariableIsNotHeldAtOneValue(unittest.TestCase):
     person-month of build takes 17.8 months against a subsidy observed to exist for 14.4."""
 
     def test_the_payback_table_varies_size_as_well_as_build_cost(self):
-        src = (ROOT / "gates.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gates.py").read_text(encoding="utf-8")
         self.assertIn("M2_BY_SIZE", src)
         self.assertNotIn("M2_NET_ANNUAL", src, "a scalar net freezes the size dimension")
         self.assertIn("for size, cap, net in M2_BY_SIZE", src)
 
     def test_the_measured_curve_carries_more_than_one_rung(self):
-        import gates
+        from runners import gates
 
         self.assertGreaterEqual(len(gates.M2_BY_SIZE), 4)
         self.assertEqual(len({s for s, _, _ in gates.M2_BY_SIZE}), len(gates.M2_BY_SIZE))
 
     def test_small_capital_cannot_repay_a_build_inside_the_observed_programme_life(self):
         """The finding the frozen size hid. 14.4 months is the whole observed fee-programme span."""
-        import gates
+        from runners import gates
 
         observed_life_months = 14.4
         _, capital, net = gates.M2_BY_SIZE[0]
@@ -1401,7 +1428,7 @@ class TestPass35ADesignVariableIsNotHeldAtOneValue(unittest.TestCase):
 
     def test_return_on_capital_saturates_rather_than_scaling_forever(self):
         """Taker flow beyond the queue is finite (Gate 3.0), so the last dollar earns least."""
-        import gates
+        from runners import gates
 
         rocs = [net / cap for _, cap, net in gates.M2_BY_SIZE]
         self.assertLess(rocs[-1], rocs[0], "the largest rung must not out-earn the smallest")
@@ -1415,7 +1442,7 @@ class TestPass36AThresholdComparisonNeedsAnInterval(unittest.TestCase):
     the guard below is about the *shape* of the comparison rather than about one estimator."""
 
     def test_the_runner_routes_a_venue_comparison_through_an_interval(self):
-        src = (ROOT / "gatek.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gatek.py").read_text(encoding="utf-8")
         self.assertIn("weighted_share_ci", src)
         self.assertIn("NO VERDICT", src, "three-state discipline, not a two-way threshold")
         self.assertIn("ci[0] <= POLYMARKET_FLOW_WITH_ROOM <= ci[1]", src)
@@ -1442,7 +1469,7 @@ class TestPass36AThresholdComparisonNeedsAnInterval(unittest.TestCase):
 
     def test_spread_is_measured_in_ticks_because_the_venue_runs_three_structures(self):
         """Cents are not comparable across linear_cent, deci_cent and tapered_deci_cent."""
-        import gatek
+        from runners import gatek
 
         m = {"status": "active", "yes_bid_dollars": "0.40", "yes_ask_dollars": "0.42",
              "volume_24h_fp": "100", "price_ranges": [{"start": "0", "end": "1", "step": "0.01"}]}
@@ -1452,7 +1479,7 @@ class TestPass36AThresholdComparisonNeedsAnInterval(unittest.TestCase):
 
     def test_a_market_with_no_flow_is_refused_rather_than_counted_at_zero(self):
         """AXIOMS G5: a market that traded nothing has no maker economics to measure."""
-        import gatek
+        from runners import gatek
 
         m = {"status": "active", "yes_bid_dollars": "0.40", "yes_ask_dollars": "0.42",
              "volume_24h_fp": "0", "price_ranges": [{"start": "0", "end": "1", "step": "0.01"}]}
@@ -1465,7 +1492,7 @@ class TestPass37ATickIsNotAUnitComparableAcrossVenues(unittest.TestCase):
     reads 100.0% vs 26.6% -- a four-fold apparent win that is purely a tick-size artefact."""
 
     def test_the_probability_tick_shrinks_as_the_odds_ladder_coarsens(self):
-        import gatesm
+        from runners import gatesm
 
         # Same odds increment, different price: the probability step is not a constant.
         fine = gatesm.probability_tick(0.90)
@@ -1477,20 +1504,20 @@ class TestPass37ATickIsNotAUnitComparableAcrossVenues(unittest.TestCase):
                             "the Smarkets tick is finer than a cent across the whole band")
 
     def test_a_price_outside_the_unit_interval_has_no_tick(self):
-        import gatesm
+        from runners import gatesm
 
         for bad in (0.0, 1.0, -0.1, 1.5):
             self.assertIsNone(gatesm.probability_tick(bad))
 
     def test_the_primary_statistic_is_in_probability_units_not_ticks(self):
-        src = (ROOT / "gatesm.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gatesm.py").read_text(encoding="utf-8")
         self.assertIn("COMPARATOR_HALF_SPREAD", src)
         self.assertIn("PRIMARY units: PROBABILITY", src)
         self.assertIn("NOT comparable to Kalshi", src,
                       "the tick-room reading must carry its confound wherever it is printed")
 
     def test_the_odds_ladder_is_monotone_and_covers_every_price(self):
-        import gatesm
+        from runners import gatesm
 
         steps = [gatesm.odds_increment(o) for o in (1.5, 2.5, 3.5, 5.0, 8.0, 15.0, 50.0)]
         self.assertEqual(steps, sorted(steps), "a coarser ladder at longer odds, never finer")
@@ -1504,13 +1531,13 @@ class TestPass37AMissingMappingMustWithholdNotDefault(unittest.TestCase):
     flow-weighted (AXIOMS G5: an error and a measurement never share a counter)."""
 
     def test_the_mapping_comes_from_the_contracts_endpoint(self):
-        src = (ROOT / "gatesm.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gatesm.py").read_text(encoding="utf-8")
         self.assertIn("/contracts/", src)
         self.assertIn('row["market_id"]', src)
         self.assertNotIn("contract_selections\"]", src)
 
     def test_a_fetch_failure_is_an_error_not_an_empty_result(self):
-        import gatesm
+        from runners import gatesm
 
         boom = urllib.error.URLError("refused")
         with mock.patch("urllib.request.urlopen", side_effect=boom):
@@ -1519,7 +1546,7 @@ class TestPass37AMissingMappingMustWithholdNotDefault(unittest.TestCase):
         self.assertNotIn("quotes", result, "a failure must not look like an empty success")
 
     def test_the_runner_withholds_below_its_sample_floor(self):
-        src = (ROOT / "gatesm.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gatesm.py").read_text(encoding="utf-8")
         self.assertIn("MIN_MARKETS", src)
         self.assertIn("WITHHELD", src)
         self.assertIn("len(rows) < MIN_MARKETS", src)
@@ -1534,7 +1561,7 @@ class TestPass38AFlooringHelperIsWrongForADeadline(unittest.TestCase):
     the output."""
 
     def test_an_age_is_floored_at_zero_and_a_deadline_is_not(self):
-        import gaten
+        from runners import gaten
 
         future = "2099-01-01T00:00:00Z"
         self.assertEqual(gaten.age_hours(future), 0.0, "an age in the future is zero, not negative")
@@ -1542,23 +1569,23 @@ class TestPass38AFlooringHelperIsWrongForADeadline(unittest.TestCase):
                            "a deadline in the future must stay positive and unfloored")
 
     def test_a_past_deadline_is_negative_rather_than_clamped(self):
-        import gaten
+        from runners import gaten
 
         self.assertLess(gaten.signed_hours_until("2000-01-01T00:00:00Z"), 0.0)
 
     def test_the_day_flooring_helper_is_not_used_for_bucketing(self):
         """`gatem.days_since` returns max(1.0, ...) days: it cannot tell 10 minutes from 23 hours."""
-        import gatem
+        from runners import gatem
 
         self.assertEqual(gatem.days_since("2099-01-01T00:00:00Z"), 1.0)
-        src = (ROOT / "gaten.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gaten.py").read_text(encoding="utf-8")
         # Mentions in docstrings explain why it is avoided; a CALL would collapse the buckets.
         self.assertNotIn("days_since(", src, "the floored helper must not reach the age buckets")
         self.assertNotIn("import days_since", src)
 
     def test_bucket_boundaries_are_frozen_constants(self):
         """AXIOMS A8/C7: moving a boundary after a result converts the test into a cut-point search."""
-        import gaten
+        from runners import gaten
 
         self.assertEqual([n for _, n in gaten.BUCKETS],
                          ["<6h", "6-24h", "1-7d", "7-30d", ">30d"])
@@ -1573,7 +1600,7 @@ class TestPass38AnEmptyBookIsSignalNotRefusal(unittest.TestCase):
     young population -- the exact cases the hypothesis is about."""
 
     def test_a_market_with_no_quote_is_retained_with_a_null_spread(self):
-        import gaten
+        from runners import gaten
 
         m = {"active": True, "createdAt": "2026-09-14T00:00:00Z", "volume24hr": "100",
              "endDate": "2026-09-20T00:00:00Z"}
@@ -1584,7 +1611,7 @@ class TestPass38AnEmptyBookIsSignalNotRefusal(unittest.TestCase):
         self.assertEqual(flow, 100.0)
 
     def test_a_quoted_market_yields_a_half_spread(self):
-        import gaten
+        from runners import gaten
 
         m = {"active": True, "createdAt": "2026-09-14T00:00:00Z", "volume24hr": "100",
              "endDate": "2026-09-20T00:00:00Z", "spread": "0.04", "lastTradePrice": "0.5"}
@@ -1592,13 +1619,13 @@ class TestPass38AnEmptyBookIsSignalNotRefusal(unittest.TestCase):
         self.assertAlmostEqual(half, 0.02, places=9)
 
     def test_an_inactive_market_is_still_a_refusal(self):
-        import gaten
+        from runners import gaten
 
         self.assertEqual(gaten.classify({"active": False}), "inactive")
 
     def test_the_capacity_floor_is_checked_before_the_spread(self):
         """A wide quote nobody trades against is not an opportunity, so capacity governs."""
-        src = (ROOT / "gaten.py").read_text(encoding="utf-8")
+        src = (RUNNERS / "gaten.py").read_text(encoding="utf-8")
         cap = src.index("capacity < CAPACITY_FLOOR")
         straddle = src.index("ci[0] <= 0.5 <= ci[1]")
         self.assertLess(cap, straddle, "the capacity branch must be evaluated first")

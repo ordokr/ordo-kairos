@@ -29,6 +29,21 @@ def _git(*args: str) -> str:
                           text=True, timeout=120).stdout.strip()
 
 
+def _shipped_sources() -> list[Path]:
+    """Every Python file that ships: root scripts plus every top-level package except ``tests``.
+
+    Discovered, not listed. These scans first globbed ``ROOT/*.py`` and ``kairos/*.py``; moving the
+    runners into ``runners/`` would have left them green while reading none of the runners -- the
+    inert-guard failure Pass 17 records twice. ``TestTheScansAreNotVacuous`` holds the coverage.
+    """
+    packages = [d for d in ROOT.iterdir()
+                if d.is_dir() and d.name != "tests" and (d / "__init__.py").is_file()]
+    return sorted([*ROOT.glob("*.py"), *(p for d in packages for p in d.rglob("*.py"))])
+
+
+SOURCES = _shipped_sources()
+
+
 class TestCountsAreTrue(unittest.TestCase):
     """Every count the README prints must match what is actually on disk."""
 
@@ -69,6 +84,23 @@ class TestCountsAreTrue(unittest.TestCase):
                                 f"README claims {claimed} tests, {actual} test methods defined")
 
 
+class TestTheScansAreNotVacuous(unittest.TestCase):
+    """The source scans below are only as strong as the files they read.
+
+    A scan over an empty or partial file list passes, and passing looks identical to holding.
+    """
+
+    def test_the_scans_read_the_library_and_every_runner(self):
+        scanned = {p.relative_to(ROOT).as_posix() for p in SOURCES}
+        for must in ("kairos/__init__.py", "kairos/polymarket.py", "runners/gatem.py",
+                     "runners/gatesm.py", "runners/venues.py"):
+            self.assertIn(must, scanned, f"{must} escapes the never-traded and dependency scans")
+        runners = {p.relative_to(ROOT).as_posix() for p in (ROOT / "runners").glob("*.py")}
+        self.assertLessEqual(runners, scanned, "a runner escapes the source scans")
+        self.assertFalse(any(p.startswith("tests/") for p in scanned),
+                         "the scans cover what ships; the tests may name forbidden patterns")
+
+
 class TestNothingEverTraded(unittest.TestCase):
     """F3, and the README's strongest promise: 'It never placed an order.'
 
@@ -80,16 +112,16 @@ class TestNothingEverTraded(unittest.TestCase):
 
     def test_no_order_placement_or_credential_handling_anywhere(self):
         offenders = []
-        for py in list(ROOT.glob("*.py")) + list((ROOT / "kairos").glob("*.py")):
+        for py in SOURCES:
             src = py.read_text(encoding="utf-8")
             for pat in self.FORBIDDEN:
                 if re.search(pat, src):
-                    offenders.append(f"{py.name}: {pat}")
+                    offenders.append(f"{py.relative_to(ROOT).as_posix()}: {pat}")
         self.assertEqual(offenders, [], f"the repository claims it never traded: {offenders}")
 
     def test_the_only_http_verb_is_a_plain_get(self):
         """urllib defaults to GET; a Request carrying data= would silently become a POST."""
-        for py in list(ROOT.glob("*.py")) + list((ROOT / "kairos").glob("*.py")):
+        for py in SOURCES:
             src = py.read_text(encoding="utf-8")
             self.assertNotIn("urlopen(req, data", src)
             self.assertNotRegex(src, r"Request\([^)]*\bdata\s*=")
@@ -98,11 +130,12 @@ class TestNothingEverTraded(unittest.TestCase):
 class TestZeroDependencies(unittest.TestCase):
     """'Zero third-party dependencies -- standard library only.'"""
 
-    LOCAL = {"kairos", "gatem", "gate1", "gate3", "gated", "scanc", "inside", "gatesm", "gaten"}
+    #: First-party top-level names: the shipped packages, and any script left at the root.
+    LOCAL = {p.relative_to(ROOT).parts[0].removesuffix(".py") for p in SOURCES}
 
     def test_every_import_is_stdlib_or_local(self):
         foreign = set()
-        for py in list(ROOT.glob("*.py")) + list((ROOT / "kairos").glob("*.py")):
+        for py in SOURCES:
             tree = ast.parse(py.read_text(encoding="utf-8"))
             for node in ast.walk(tree):
                 if isinstance(node, ast.Import):
@@ -113,7 +146,7 @@ class TestZeroDependencies(unittest.TestCase):
                     continue
                 for n in names:
                     if n and n not in self.LOCAL and n not in sys.stdlib_module_names:
-                        foreign.add(f"{py.name}: {n}")
+                        foreign.add(f"{py.relative_to(ROOT).as_posix()}: {n}")
         self.assertEqual(foreign, set(), f"third-party imports found: {sorted(foreign)}")
 
     def test_no_dependency_manifest_contradicts_the_claim(self):
@@ -157,6 +190,9 @@ class TestRegistrationPrecedesImplementation(unittest.TestCase):
                       "the README must name the ref a reader can verify against")
 
     def test_the_provable_ratio_has_not_got_worse(self):
+        # Paths as they are *on the provenance tag*, where every runner lived at the repository
+        # root. On main they are now under runners/; rewriting these would make every lookup miss
+        # and the count fall to zero.
         runners = {"gates.py": "Class S", "gated.py": "Class C", "gatem2.py": "Class M2",
                    "gatef.py": "Class F", "gater.py": "Class R", "gatek.py": "Class K",
                    "gatesm.py": "Class SM", "gaten.py": "Class N"}

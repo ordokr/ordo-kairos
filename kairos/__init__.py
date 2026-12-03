@@ -19,6 +19,25 @@ The pipeline, in causal order - information first, sizing last::
 Sizing sits at the bottom on purpose. It determines growth, drawdown and ruin *given* an edge; it
 cannot manufacture one. Establishing that an edge exists is the job of `baseline` + `score`, and
 establishing that it is worth having is the job of `economics`.
+
+The other modules serve particular venues and hypothesis classes, and none is re-exported here::
+
+    net             the only module that opens a URL; GET only (AXIOMS F3)
+    polymarket      the open-market universe; resolved markets -> the Class A dataset
+    kalshi          Kalshi events, order books and fee schedule
+    book            order-book depth: what a set of legs costs at size
+    validity        may a run announce a verdict at all? Three states, not two
+    forecasters     Class A: Gate 2's forecasters and pooling
+    structural      Class B: negRisk arbitrage and its null gate
+    legset          Class B: leg-set completeness and exhaustiveness
+    identity        Class C: cross-venue event identity and its null worlds
+    crossvenue      Class C: descriptors and the executable deviation
+    microstructure  Gate M: what a maker keeps per fill
+    rewards         Classes R and M2: Polymarket's reward and rebate rules
+    persistence     Class S: subsidy succession and a bounded hazard
+    carry           Class F: delta-neutral funding carry
+
+The runners that drive all of this live in ``runners/``; ``docs/README.md`` maps each to its gate.
 """
 
 from __future__ import annotations

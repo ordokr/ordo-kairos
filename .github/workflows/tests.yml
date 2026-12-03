@@ -1,0 +1,30 @@
+name: tests
+
+# The README promises a corrections log that "fails the build". This is the build.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  unittest:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The README claims 3.11+; test the floor and the newest.
+        python: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The pre-registration falsifier reads the provenance/pre-squash tag, which a shallow
+          # checkout does not carry. Without it two tests fail, by design.
+          fetch-depth: 0
+          fetch-tags: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      # Zero third-party dependencies: nothing to install. Tests are offline; no gate is run.
+      - run: python -m unittest discover -s tests

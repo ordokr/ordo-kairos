@@ -41,11 +41,11 @@ from __future__ import annotations
 
 import json
 import urllib.error
-import urllib.request
 from dataclasses import dataclass, field
-from typing import Iterable, Sequence
+from typing import Iterable
 
-from .polymarket import HEADERS, _get_retry, cache_dir
+from . import net
+from .polymarket import cache_dir
 
 __all__ = [
     "EventLegSet",
@@ -159,7 +159,7 @@ def fetch_event(event_id: str, *, use_cache: bool = True) -> dict | None:
         except json.JSONDecodeError:
             pass
     try:
-        data = _get_retry(f"{EVENTS}/{event_id}", timeout=25)
+        data = net.get_json_retry(f"{EVENTS}/{event_id}", timeout=25)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             return None  # a genuinely absent event IS a measurement; cache nothing either way

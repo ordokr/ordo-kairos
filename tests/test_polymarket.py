@@ -8,6 +8,8 @@ stated end date.
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import unittest
 import urllib.error
@@ -18,7 +20,6 @@ from pathlib import Path
 
 from kairos.polymarket import (
     MAX_OFFSET,
-    _get_retry,
     Observation,
     admit,
     cache_dir,
@@ -196,67 +197,60 @@ class TestWindowedRetrieval(unittest.TestCase):
         self.assertLess(MAX_OFFSET, 2100)
 
 
-class TestTransientFailureHandling(unittest.TestCase):
-    """A single HTTP 500 killed a 909-event sweep partway through its fourth window.
+class TestOpenUniverse(unittest.TestCase):
+    """The one two-ended sweep of the open universe that every scanner shares."""
 
-    Retrying is the fix; swallowing is not. A window fetched short is a window with markets silently
-    missing, which biases an event count in a way nothing downstream can see.
-    """
+    def _sweep(self, pages, responses, **kw):
+        """Run ``open_universe`` against canned pages keyed by (ascending, offset)."""
+        urls = []
 
-    @staticmethod
-    def _err(code):
-        return urllib.error.HTTPError("http://x", code, "err", None, None)
+        def fake(url, **_):
+            urls.append(url)
+            asc = "true" if "ascending=true" in url else "false"
+            offset = int(url.split("offset=")[1].split("&")[0])
+            out = responses.get((asc, offset), [])
+            if isinstance(out, BaseException):
+                raise out
+            return out
 
-    def test_a_transient_server_error_is_retried_and_recovers(self):
-        calls = {"n": 0}
+        printed = io.StringIO()
+        with mock.patch.object(pm.net, "get_json_retry", fake), \
+             mock.patch.object(pm.time, "sleep", lambda s: None), \
+             contextlib.redirect_stdout(printed):
+            got = pm.open_universe(pages, **kw)
+        return got, urls, printed.getvalue()
 
-        def flaky(url, timeout=40):
-            calls["n"] += 1
-            if calls["n"] < 3:
-                raise self._err(500)
-            return [{"id": "ok"}]
+    def test_both_orderings_are_swept_and_merged_without_duplicates(self):
+        got, urls, _ = self._sweep(2, {
+            ("false", 0): [{"id": "a"}, {"id": "b"}],
+            ("false", 100): [{"id": "c"}],
+            ("true", 0): [{"id": "c"}, {"id": "d"}],
+        })
+        self.assertEqual([m["id"] for m in got], ["a", "b", "c", "d"])
+        self.assertEqual(len(urls), 4)
 
-        with mock.patch.object(pm, "_get", flaky), mock.patch.object(pm.time, "sleep", lambda s: None):
-            self.assertEqual(_get_retry("u"), [{"id": "ok"}])
-        self.assertEqual(calls["n"], 3)
+    def test_keep_filters_during_the_sweep(self):
+        got, _, _ = self._sweep(1, {
+            ("false", 0): [{"id": "a", "neg": True}, {"id": "b"}],
+            ("true", 0): [{"id": "b", "neg": True}],
+        }, keep=lambda m: bool(m.get("neg")))
+        self.assertEqual([m["id"] for m in got], ["a", "b"],
+                         "a leg refused once may still be kept when the other ordering admits it")
 
-    def test_422_is_never_retried_because_it_is_the_stop_condition(self):
-        """422 is Gamma's honest 'past the end'. Retrying it turns a stop into a stall."""
-        calls = {"n": 0}
+    def test_the_offset_ceiling_is_a_silent_stop(self):
+        gone = urllib.error.HTTPError("u", 422, "past the end", None, None)
+        got, urls, printed = self._sweep(5, {("false", 0): [{"id": "a"}], ("false", 100): gone})
+        self.assertEqual([m["id"] for m in got], ["a"])
+        self.assertEqual(printed, "", "422 is the expected stop, not a fault")
+        self.assertEqual(sum("ascending=false" in u for u in urls), 2, "the sweep stops at 422")
 
-        def gone(url, timeout=40):
-            calls["n"] += 1
-            raise self._err(422)
-
-        with mock.patch.object(pm, "_get", gone), mock.patch.object(pm.time, "sleep", lambda s: None):
-            with self.assertRaises(urllib.error.HTTPError):
-                _get_retry("u")
-        self.assertEqual(calls["n"], 1, "422 must not be retried")
-
-    def test_a_persistent_failure_raises_rather_than_returning_a_short_page(self):
-        calls = {"n": 0}
-
-        def dead(url, timeout=40):
-            calls["n"] += 1
-            raise self._err(503)
-
-        with mock.patch.object(pm, "_get", dead), mock.patch.object(pm.time, "sleep", lambda s: None):
-            with self.assertRaises(urllib.error.HTTPError):
-                _get_retry("u", attempts=4)
-        self.assertEqual(calls["n"], 4)
-
-    def test_a_network_error_is_also_retried(self):
-        calls = {"n": 0}
-
-        def flaky(url, timeout=40):
-            calls["n"] += 1
-            if calls["n"] < 2:
-                raise TimeoutError("slow")
-            return []
-
-        with mock.patch.object(pm, "_get", flaky), mock.patch.object(pm.time, "sleep", lambda s: None):
-            self.assertEqual(_get_retry("u"), [])
-        self.assertEqual(calls["n"], 2)
+    def test_any_other_failure_is_announced_as_a_partial_universe(self):
+        down = urllib.error.HTTPError("u", 500, "down", None, None)
+        got, _, printed = self._sweep(3, {("false", 0): down, ("true", 0): [{"id": "z"}]})
+        self.assertEqual([m["id"] for m in got], ["z"])
+        self.assertIn("HTTP 500 - partial universe", printed)
+        _, _, printed = self._sweep(1, {("false", 0): TimeoutError("slow")})
+        self.assertIn("network - partial universe", printed)
 
 
 if __name__ == "__main__":
